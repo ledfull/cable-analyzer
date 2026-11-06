@@ -20,6 +20,9 @@ C_LIGHT = 299_792_458.0
 # VF diagnostics. These are engineering checks, not metrology standards.
 VF_MIN = 0.40
 VF_MAX = 1.00
+# Indicative typical range for many coaxial cables; not a universal limit.
+VF_TYPICAL_MIN = 0.66
+VF_TYPICAL_MAX = 0.85
 RESONANCE_Z0_FRACTION = 0.50
 MIN_RESONANCES = 4
 MIN_R2 = 0.995
@@ -367,9 +370,22 @@ def analyze(
     # Smith-chart filter: exclude neighborhoods of Gamma=+1 and Gamma=-1
     # for BOTH open and short measurements. It does NOT remove points near
     # the vertical Im(Gamma) axis as a separate condition.
-    smith_mask, smith_dist_open, smith_dist_short = smith_selection_mask(
+    smith_pair_mask, smith_dist_open, smith_dist_short = smith_selection_mask(
         gamma_open, gamma_short, smith_radius
     )
+
+    # Classify each termination independently for the Smith-chart display.
+    # A sample is outside its own exclusion circles if its distance to BOTH
+    # Gamma=+1 and Gamma=-1 is greater than the selected radius.
+    smith_open_mask = smith_dist_open > smith_radius
+    smith_short_mask = smith_dist_short > smith_radius
+
+    # Z0 is calculated from a PAIR of impedances at the same frequency.
+    # Therefore, the pair is usable only when BOTH the OPEN and SHORT samples
+    # are outside their respective exclusion regions.
+    # A point outside its own region can still be absent from Z0 statistics
+    # when the matching point from the other termination is inside its region.
+    smith_mask = smith_open_mask & smith_short_mask
 
     # This mask is used ONLY for Z0 statistics and Z0 diagnostic plots.
     z0_selected_mask = smith_mask & physical_mask
@@ -401,8 +417,12 @@ def analyze(
         freqs_z0, re_z0, f_low, f_high, number_of_bands=5
     )
 
+    smith_open_kept_count = int(np.count_nonzero(smith_open_mask))
+    smith_short_kept_count = int(np.count_nonzero(smith_short_mask))
     smith_kept_count = int(np.count_nonzero(smith_mask))
     selected_count = int(np.count_nonzero(z0_selected_mask))
+    smith_open_kept_fraction = 100.0 * smith_open_kept_count / len(freqs)
+    smith_short_kept_fraction = 100.0 * smith_short_kept_count / len(freqs)
     smith_kept_fraction = 100.0 * smith_kept_count / len(freqs)
     selected_fraction = 100.0 * selected_count / len(freqs)
     physical_fraction_after_smith = (
@@ -521,7 +541,9 @@ def analyze(
             "Gamma_short_Im": gamma_short.imag,
             "dist_open_to_nearest_endpoint": smith_dist_open,
             "dist_short_to_nearest_endpoint": smith_dist_short,
-            "smith_keep": smith_mask,
+            "open_outside_exclusion_zone": smith_open_mask,
+            "short_outside_exclusion_zone": smith_short_mask,
+            "both_measurements_outside_exclusion_zones": smith_mask,
             "physical_Z0": physical_mask,
             "selected_for_Z0_statistics": z0_selected_mask,
             "Z_open_Re_Ohm": z_open.real,
@@ -557,6 +579,8 @@ def analyze(
         "z_short": z_short,
         "z0": z0,
         "physical_mask": physical_mask,
+        "smith_open_mask": smith_open_mask,
+        "smith_short_mask": smith_short_mask,
         "smith_mask": smith_mask,
         "z0_selected_mask": z0_selected_mask,
         "detail_df": detail_df,
@@ -578,6 +602,10 @@ def analyze(
             "band_spread_pct": band_spread_pct,
             "band_medians": band_medians,
             "physical_fraction_after_smith": physical_fraction_after_smith,
+            "smith_open_kept_count": smith_open_kept_count,
+            "smith_short_kept_count": smith_short_kept_count,
+            "smith_open_kept_fraction": smith_open_kept_fraction,
+            "smith_short_kept_fraction": smith_short_kept_fraction,
             "smith_kept_count": smith_kept_count,
             "selected_count": selected_count,
             "smith_kept_fraction": smith_kept_fraction,
@@ -767,6 +795,12 @@ if result is not None:
             f'({zstats["selected_fraction"]:.1f} %)'
         )
 
+        st.caption(
+            f'Вне зоны отдельно: ХХ — {zstats["smith_open_kept_count"]}, '
+            f'КЗ — {zstats["smith_short_kept_count"]}. '
+            f'В статистику Z₀ входят только пары, где оба измерения вне зон.'
+        )
+
         if zstats["quality"] == "ВЫСОКАЯ":
             st.success(f'Оценка надёжности Z₀: {zstats["quality"]}')
         elif zstats["quality"] == "УДОВЛЕТВОРИТЕЛЬНАЯ":
@@ -799,6 +833,19 @@ if result is not None:
         else:
             st.error(f'Оценка надёжности VF: {vstats["quality"]}')
 
+        if np.isfinite(vstats["vf"]) and not (
+            VF_TYPICAL_MIN <= vstats["vf"] <= VF_TYPICAL_MAX
+        ):
+            st.warning(
+                f'Полученный коэффициент укорочения VF = {vstats["vf"]:.4f} '
+                f'выходит за пределы ориентировочного типичного диапазона '
+                f'{VF_TYPICAL_MIN:.2f}–{VF_TYPICAL_MAX:.2f}. '
+                'Проверьте фактическое измерение длины кабеля, единицы измерения '
+                'и корректность введённой длины, частотного диапазона и файлов '
+                'S1P. Этот диапазон является ориентиром для многих коаксиальных '
+                'кабелей, а не универсальным нормативным ограничением.'
+            )
+
     st.info(
         "Фильтр диаграммы Смита применяется только к расчёту статистики Z₀. "
         "Поиск резонансов и VF выполняются по всем исходным точкам. "
@@ -807,110 +854,147 @@ if result is not None:
     )
 
     # ---------------------------------------------------------------
-    # Smith chart: retained and excluded samples, plus exclusion circles.
+    # Two compact Smith charts side by side: OPEN and SHORT separately.
+    # Each chart shows only the corresponding termination's samples.
     # ---------------------------------------------------------------
-    st.subheader("Диаграмма Смита и отбор точек")
+    st.subheader("Диаграммы Смита и отбор точек")
     st.caption(
         f"Радиус исключения δ = {zstats['smith_radius']:.2f}. "
-        "Точка остаётся в расчёте Z₀, только если измерения ХХ и КЗ "
-        "одновременно находятся вне кругов вокруг Γ=+1 и Γ=−1. "
-        "Ось Im(Γ) отдельно не фильтруется."
-    )
-
-    # Build a conventional impedance Smith chart using scikit-rf.
-    # This draws constant-resistance circles and constant-reactance arcs;
-    # the measured points are plotted in Cartesian Gamma coordinates.
-    fig_smith, ax_smith = plt.subplots(figsize=(9, 8))
-    reference_ohm = meta["open_zref"]
-
-    rf.plotting.smith(
-        ax=ax_smith,
-        smithR=1,
-        chart_type="z",
-        draw_labels=True,
-        ref_imm=reference_ohm,
+        "На каждой диаграмме отдельно показаны точки соответствующего измерения. "
+        "Кружками отмечены точки вне собственной зоны исключения, крестиками — "
+        "точки внутри неё. Для расчёта Z₀ частота используется только тогда, "
+        "когда одновременно ХХ и КЗ находятся вне своих зон."
     )
 
     gamma_open = result["gamma_open"]
     gamma_short = result["gamma_short"]
-    keep = result["smith_mask"]
-    drop = ~keep
+    keep_open_individual = result["smith_open_mask"]
+    keep_short_individual = result["smith_short_mask"]
+    exclusion_radius = zstats["smith_radius"]
 
-    def scatter_gamma(ax, gamma, mask, label, color, marker, alpha, size):
+    def make_smith_figure(
+        gamma: np.ndarray,
+        keep_mask: np.ndarray,
+        chart_title: str,
+        point_color: str,
+        reference_ohm: float,
+    ):
+        """Create a compact conventional impedance Smith chart for one load."""
+        fig, ax = plt.subplots(figsize=(3.45, 3.55), dpi=100)
+        rf.plotting.smith(
+            ax=ax,
+            smithR=1,
+            chart_type="z",
+            draw_labels=True,
+            ref_imm=reference_ohm,
+        )
+
         gamma = np.asarray(gamma)
         valid_points = np.isfinite(gamma.real) & np.isfinite(gamma.imag)
-        selected_points = valid_points & mask
-        if np.any(selected_points):
+        outside = valid_points & keep_mask
+        inside = valid_points & ~keep_mask
+
+        if np.any(outside):
             ax.scatter(
-                gamma.real[selected_points],
-                gamma.imag[selected_points],
-                label=label,
-                c=color,
-                marker=marker,
-                alpha=alpha,
-                s=size,
+                gamma.real[outside],
+                gamma.imag[outside],
+                label="Вне зоны исключения",
+                color=point_color,
+                marker="o",
+                alpha=0.78,
+                s=15,
                 zorder=5,
                 edgecolors="none",
             )
 
-    scatter_gamma(
-        ax_smith, gamma_open, keep, "ХХ — оставлены",
-        "#1f77b4", "o", 0.80, 24
-    )
-    scatter_gamma(
-        ax_smith, gamma_open, drop, "ХХ — исключены",
-        "#1f77b4", "x", 0.35, 28
-    )
-    scatter_gamma(
-        ax_smith, gamma_short, keep, "КЗ — оставлены",
-        "#d62728", "o", 0.80, 24
-    )
-    scatter_gamma(
-        ax_smith, gamma_short, drop, "КЗ — исключены",
-        "#d62728", "x", 0.35, 28
-    )
+        if np.any(inside):
+            ax.scatter(
+                gamma.real[inside],
+                gamma.imag[inside],
+                label="Внутри зоны исключения",
+                color="#777777",
+                marker="x",
+                alpha=0.75,
+                s=19,
+                zorder=6,
+            )
 
-    # Draw only the portions of the exclusion-circle boundaries that lie
-    # inside the unit Smith-chart disk.
-    theta = np.linspace(0.0, 2.0 * np.pi, 1200)
-    radius = zstats["smith_radius"]
-    for center, label in (
-        (1.0, "Граница исключения около Γ=+1"),
-        (-1.0, "Граница исключения около Γ=−1"),
-    ):
-        circle_x = center + radius * np.cos(theta)
-        circle_y = radius * np.sin(theta)
-        inside_smith = circle_x**2 + circle_y**2 <= 1.0 + 1e-9
-        circle_x = np.where(inside_smith, circle_x, np.nan)
-        circle_y = np.where(inside_smith, circle_y, np.nan)
-        ax_smith.plot(
-            circle_x,
-            circle_y,
-            linestyle="--",
-            linewidth=1.5,
-            color="#333333",
-            label=label,
-            zorder=4,
+        # Draw the two exclusion-circle boundaries, clipped to the unit disk.
+        theta = np.linspace(0.0, 2.0 * np.pi, 900)
+        for center in (1.0, -1.0):
+            circle_x = center + exclusion_radius * np.cos(theta)
+            circle_y = exclusion_radius * np.sin(theta)
+            inside_smith = circle_x**2 + circle_y**2 <= 1.0 + 1e-9
+            circle_x = np.where(inside_smith, circle_x, np.nan)
+            circle_y = np.where(inside_smith, circle_y, np.nan)
+            ax.plot(
+                circle_x,
+                circle_y,
+                linestyle="--",
+                linewidth=1.15,
+                color="#333333",
+                label="Граница зоны исключения" if center == 1.0 else None,
+                zorder=4,
+            )
+
+        ax.set_title(chart_title, fontsize=10, pad=6)
+        ax.set_xlim(-1.035, 1.035)
+        ax.set_ylim(-1.035, 1.035)
+        ax.set_aspect("equal", adjustable="box")
+        ax.legend(
+            loc="upper center",
+            bbox_to_anchor=(0.5, -0.075),
+            ncol=1,
+            fontsize=6.8,
+            frameon=False,
+            handletextpad=0.45,
+            labelspacing=0.25,
+        )
+        fig.subplots_adjust(left=0.08, right=0.92, top=0.89, bottom=0.19)
+        return fig
+
+    smith_cols = st.columns(2, gap="small")
+    with smith_cols[0]:
+        st.markdown("**Холостой ход (ХХ)**")
+        fig_open_smith = make_smith_figure(
+            gamma_open,
+            keep_open_individual,
+            "Диаграмма Смита — ХХ",
+            "#1f77b4",
+            meta["open_zref"],
+        )
+        st.pyplot(
+            fig_open_smith,
+            width=350,
+            clear_figure=True,
+            alt="Диаграмма Смита измерения холостого хода",
+        )
+        plt.close(fig_open_smith)
+        st.caption(
+            f"Вне зоны: {zstats['smith_open_kept_count']} из {meta['used_points']} точек; "
+            f"в зоне исключения: {meta['used_points'] - zstats['smith_open_kept_count']}."
         )
 
-    ax_smith.set_title(
-        "Диаграмма Смита: измерения ХХ и КЗ",
-        fontsize=13,
-        pad=18,
-    )
-    ax_smith.set_xlim(-1.08, 1.08)
-    ax_smith.set_ylim(-1.08, 1.08)
-    ax_smith.set_aspect("equal", adjustable="box")
-    ax_smith.legend(
-        loc="upper center",
-        bbox_to_anchor=(0.5, -0.08),
-        ncol=2,
-        fontsize=8,
-        frameon=False,
-    )
-    fig_smith.tight_layout()
-    st.pyplot(fig_smith, clear_figure=True)
-    plt.close(fig_smith)
+    with smith_cols[1]:
+        st.markdown("**Короткое замыкание (КЗ)**")
+        fig_short_smith = make_smith_figure(
+            gamma_short,
+            keep_short_individual,
+            "Диаграмма Смита — КЗ",
+            "#d62728",
+            meta["short_zref"],
+        )
+        st.pyplot(
+            fig_short_smith,
+            width=350,
+            clear_figure=True,
+            alt="Диаграмма Смита измерения короткого замыкания",
+        )
+        plt.close(fig_short_smith)
+        st.caption(
+            f"Вне зоны: {zstats['smith_short_kept_count']} из {meta['used_points']} точек; "
+            f"в зоне исключения: {meta['used_points'] - zstats['smith_short_kept_count']}."
+        )
 
     # ---------------------------------------------------------------
     # Z0 plots: all points in grey, selected points highlighted.
@@ -1080,7 +1164,9 @@ if result is not None:
             {
                 "Радиус исключения Smith, Γ": zstats["smith_radius"],
                 "Точек в общем диапазоне": meta["used_points"],
-                "Точек вне исключённых областей Смита": zstats["smith_kept_count"],
+                "Точек ХХ вне своих исключённых областей": zstats["smith_open_kept_count"],
+                "Точек КЗ вне своих исключённых областей": zstats["smith_short_kept_count"],
+                "Частотных пар, где ХХ и КЗ одновременно вне зон": zstats["smith_kept_count"],
                 "Точек, использованных в статистике Z₀": zstats["selected_count"],
                 "Доля исходных точек, оставшихся для Z₀, %": zstats["selected_fraction"],
                 "Физически допустимые среди прошедших Smith-фильтр, %":
