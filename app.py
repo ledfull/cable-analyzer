@@ -6,6 +6,7 @@ from typing import Any
 
 import numpy as np
 import pandas as pd
+import matplotlib.pyplot as plt
 import plotly.graph_objects as go
 import skrf as rf
 import streamlit as st
@@ -816,67 +817,100 @@ if result is not None:
         "Ось Im(Γ) отдельно не фильтруется."
     )
 
-    fig_smith = go.Figure()
+    # Build a conventional impedance Smith chart using scikit-rf.
+    # This draws constant-resistance circles and constant-reactance arcs;
+    # the measured points are plotted in Cartesian Gamma coordinates.
+    fig_smith, ax_smith = plt.subplots(figsize=(9, 8))
+    reference_ohm = meta["open_zref"]
+
+    rf.plotting.smith(
+        ax=ax_smith,
+        smithR=1,
+        chart_type="z",
+        draw_labels=True,
+        ref_imm=reference_ohm,
+    )
+
+    gamma_open = result["gamma_open"]
+    gamma_short = result["gamma_short"]
     keep = result["smith_mask"]
     drop = ~keep
 
-    fig_smith.add_trace(
-        go.Scattersmith(
-            real=result["gamma_open"][keep].real,
-            imag=result["gamma_open"][keep].imag,
-            mode="markers",
-            name="ХХ — оставлены",
-            marker={"size": 6, "color": "#1f77b4", "opacity": 0.75},
-        )
-    )
-    fig_smith.add_trace(
-        go.Scattersmith(
-            real=result["gamma_open"][drop].real,
-            imag=result["gamma_open"][drop].imag,
-            mode="markers",
-            name="ХХ — исключены",
-            marker={"size": 6, "color": "#1f77b4", "opacity": 0.20, "symbol": "x"},
-        )
-    )
-    fig_smith.add_trace(
-        go.Scattersmith(
-            real=result["gamma_short"][keep].real,
-            imag=result["gamma_short"][keep].imag,
-            mode="markers",
-            name="КЗ — оставлены",
-            marker={"size": 6, "color": "#d62728", "opacity": 0.75},
-        )
-    )
-    fig_smith.add_trace(
-        go.Scattersmith(
-            real=result["gamma_short"][drop].real,
-            imag=result["gamma_short"][drop].imag,
-            mode="markers",
-            name="КЗ — исключены",
-            marker={"size": 6, "color": "#d62728", "opacity": 0.20, "symbol": "x"},
-        )
-    )
-
-    theta = np.linspace(0.0, 2.0 * np.pi, 361)
-    radius = zstats["smith_radius"]
-    for center, label in ((1.0, "Граница исключения около Γ=+1"), (-1.0, "Граница исключения около Γ=−1")):
-        fig_smith.add_trace(
-            go.Scattersmith(
-                real=center + radius * np.cos(theta),
-                imag=radius * np.sin(theta),
-                mode="lines",
-                name=label,
-                line={"color": "#555555", "dash": "dash", "width": 1},
-                hoverinfo="skip",
+    def scatter_gamma(ax, gamma, mask, label, color, marker, alpha, size):
+        gamma = np.asarray(gamma)
+        valid_points = np.isfinite(gamma.real) & np.isfinite(gamma.imag)
+        selected_points = valid_points & mask
+        if np.any(selected_points):
+            ax.scatter(
+                gamma.real[selected_points],
+                gamma.imag[selected_points],
+                label=label,
+                c=color,
+                marker=marker,
+                alpha=alpha,
+                s=size,
+                zorder=5,
+                edgecolors="none",
             )
+
+    scatter_gamma(
+        ax_smith, gamma_open, keep, "ХХ — оставлены",
+        "#1f77b4", "o", 0.80, 24
+    )
+    scatter_gamma(
+        ax_smith, gamma_open, drop, "ХХ — исключены",
+        "#1f77b4", "x", 0.35, 28
+    )
+    scatter_gamma(
+        ax_smith, gamma_short, keep, "КЗ — оставлены",
+        "#d62728", "o", 0.80, 24
+    )
+    scatter_gamma(
+        ax_smith, gamma_short, drop, "КЗ — исключены",
+        "#d62728", "x", 0.35, 28
+    )
+
+    # Draw only the portions of the exclusion-circle boundaries that lie
+    # inside the unit Smith-chart disk.
+    theta = np.linspace(0.0, 2.0 * np.pi, 1200)
+    radius = zstats["smith_radius"]
+    for center, label in (
+        (1.0, "Граница исключения около Γ=+1"),
+        (-1.0, "Граница исключения около Γ=−1"),
+    ):
+        circle_x = center + radius * np.cos(theta)
+        circle_y = radius * np.sin(theta)
+        inside_smith = circle_x**2 + circle_y**2 <= 1.0 + 1e-9
+        circle_x = np.where(inside_smith, circle_x, np.nan)
+        circle_y = np.where(inside_smith, circle_y, np.nan)
+        ax_smith.plot(
+            circle_x,
+            circle_y,
+            linestyle="--",
+            linewidth=1.5,
+            color="#333333",
+            label=label,
+            zorder=4,
         )
 
-    fig_smith.update_layout(
-        title="Измеренные коэффициенты отражения и области исключения",
-        height=650,
-        legend={"orientation": "h", "y": -0.12},
+    ax_smith.set_title(
+        "Диаграмма Смита: измерения ХХ и КЗ",
+        fontsize=13,
+        pad=18,
     )
-    st.plotly_chart(fig_smith, use_container_width=True)
+    ax_smith.set_xlim(-1.08, 1.08)
+    ax_smith.set_ylim(-1.08, 1.08)
+    ax_smith.set_aspect("equal", adjustable="box")
+    ax_smith.legend(
+        loc="upper center",
+        bbox_to_anchor=(0.5, -0.08),
+        ncol=2,
+        fontsize=8,
+        frameon=False,
+    )
+    fig_smith.tight_layout()
+    st.pyplot(fig_smith, clear_figure=True)
+    plt.close(fig_smith)
 
     # ---------------------------------------------------------------
     # Z0 plots: all points in grey, selected points highlighted.
