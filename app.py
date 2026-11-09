@@ -713,13 +713,13 @@ with st.form("measurement_form"):
     col1, col2 = st.columns(2)
     with col1:
         open_file = st.file_uploader(
-            "Файл измерения ХХ (.s1p)",
+            "Файл измерения импеданса кабеля на диаграмме Смита при холостом ходе (.s1p)",
             type=["s1p"],
             key="open_file",
         )
     with col2:
         short_file = st.file_uploader(
-            "Файл измерения КЗ (.s1p)",
+            "Файл измерения импеданса кабеля на диаграмме Смита при коротком замыкании (.s1p)",
             type=["s1p"],
             key="short_file",
         )
@@ -785,9 +785,8 @@ if result is not None:
 
     with left:
         st.markdown("#### Волновое сопротивление")
-        st.metric("Медиана Re(Z₀)", f'{zstats["median_re"]:.3f} Ом')
         st.metric("Медиана |Z₀|", f'{zstats["median_abs"]:.3f} Ом')
-        st.metric("Robust sigma", f'{zstats["robust_sigma"]:.3f} Ом')
+        st.metric("Робастная сигма", f'{zstats["robust_sigma"]:.3f} Ом')
         st.metric("Относительный разброс", f'{zstats["robust_cv"]:.2f} %')
         st.metric(
             "Точек оставлено после Smith-фильтра",
@@ -812,7 +811,6 @@ if result is not None:
         st.markdown("#### Коэффициент укорочения")
         if np.isfinite(vstats["vf"]):
             st.metric("Итоговый VF", f'{vstats["vf"]:.6f}')
-            st.metric("Ошибка регрессии", f'±{vstats["fit_error"]:.6f}')
             st.metric(
                 "Расхождение ХХ и КЗ",
                 f'{vstats["difference_pct"]:.3f} %'
@@ -996,109 +994,7 @@ if result is not None:
             f"в зоне исключения: {meta['used_points'] - zstats['smith_short_kept_count']}."
         )
 
-    # ---------------------------------------------------------------
-    # Z0 plots: all points in grey, selected points highlighted.
-    # ---------------------------------------------------------------
-    st.subheader("Диагностика волнового сопротивления")
-    freq_mhz = result["freqs"] / 1e6
-    selected = result["z0_selected_mask"]
-
-    c1, c2 = st.columns(2)
-    with c1:
-        fig_z0 = go.Figure()
-        fig_z0.add_trace(
-            go.Scatter(
-                x=freq_mhz,
-                y=result["z0"].real,
-                name="Re(Z₀), все точки",
-                mode="lines",
-                line={"color": "#999999", "width": 1},
-                opacity=0.65,
-            )
-        )
-        fig_z0.add_trace(
-            go.Scatter(
-                x=freq_mhz[selected],
-                y=result["z0"].real[selected],
-                name="Re(Z₀), оставленные точки",
-                mode="markers",
-                marker={"size": 6, "color": "#1f77b4"},
-            )
-        )
-        fig_z0.add_trace(
-            go.Scatter(
-                x=freq_mhz,
-                y=np.abs(result["z0"]),
-                name="|Z₀|, все точки",
-                mode="lines",
-                line={"color": "#d62728", "width": 1, "dash": "dot"},
-                opacity=0.55,
-            )
-        )
-        fig_z0.update_layout(
-            title="Re(Z₀) и |Z₀|: все и отобранные точки",
-            xaxis_title="Частота, МГц",
-            yaxis_title="Ом",
-            hovermode="x unified",
-        )
-        st.plotly_chart(fig_z0, use_container_width=True)
-
-    with c2:
-        fig_im = go.Figure()
-        fig_im.add_trace(
-            go.Scatter(
-                x=freq_mhz,
-                y=result["z0"].imag,
-                name="Im(Z₀), все точки",
-                mode="lines",
-                line={"color": "#999999", "width": 1},
-                opacity=0.65,
-            )
-        )
-        fig_im.add_trace(
-            go.Scatter(
-                x=freq_mhz[selected],
-                y=result["z0"].imag[selected],
-                name="Im(Z₀), оставленные точки",
-                mode="markers",
-                marker={"size": 6, "color": "#2ca02c"},
-            )
-        )
-        fig_im.update_layout(
-            title="Мнимая часть Z₀",
-            xaxis_title="Частота, МГц",
-            yaxis_title="Ом",
-            hovermode="x unified",
-        )
-        st.plotly_chart(fig_im, use_container_width=True)
-
-    st.subheader("Исходные импедансы ХХ и КЗ")
-    fig_inputs = go.Figure()
-    fig_inputs.add_trace(
-        go.Scatter(
-            x=freq_mhz,
-            y=np.abs(result["z_open"]),
-            name="|Z ХХ|",
-            mode="lines",
-        )
-    )
-    fig_inputs.add_trace(
-        go.Scatter(
-            x=freq_mhz,
-            y=np.abs(result["z_short"]),
-            name="|Z КЗ|",
-            mode="lines",
-        )
-    )
-    fig_inputs.update_layout(
-        title="Модули входных импедансов",
-        xaxis_title="Частота, МГц",
-        yaxis_title="Ом",
-        yaxis_type="log",
-        hovermode="x unified",
-    )
-    st.plotly_chart(fig_inputs, use_container_width=True)
-
+ 
     # ---------------------------------------------------------------
     # VF resonance regression; this part is not filtered by Smith mask.
     # ---------------------------------------------------------------
