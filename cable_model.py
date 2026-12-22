@@ -88,6 +88,12 @@ def estimate_characteristic_impedance(
                 # Ideal short at the far end; open-side capacitance is retained.
                 denominator = z_load_open - z_open + z_short
                 numerator = z_open * z_short * z_load_open
+                scale = np.maximum.reduce((
+                    np.ones(z_open.shape),
+                    np.abs(z_load_open),
+                    np.abs(z_open),
+                    np.abs(z_short),
+                ))
             else:
                 # Both loads are finite: solve the two transmission-line equations.
                 delta_open = z_open - z_load_open
@@ -97,12 +103,11 @@ def estimate_characteristic_impedance(
                     delta_open * z_short * z_load_short
                     - delta_short * z_open * z_load_open
                 )
-
-            scale = np.maximum.reduce((
-                np.ones(z_open.shape),
-                np.abs(delta_open),
-                np.abs(delta_short),
-            ))
+                scale = np.maximum.reduce((
+                    np.ones(z_open.shape),
+                    np.abs(delta_open),
+                    np.abs(delta_short),
+                ))
             valid_denominator = np.abs(denominator) > 1e-12 * scale
             zc_squared = np.full(z_open.shape, np.nan + 1j * np.nan, dtype=complex)
             np.divide(
