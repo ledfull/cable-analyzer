@@ -26,13 +26,13 @@
     color: var(--ink);
     font: 16px/1.55 "Segoe UI", Roboto, Arial, sans-serif;
   }
-  .wrap { max-width: 1080px; margin: 0 auto; padding: 28px 20px 60px; }
+  .wrap { max-width: 1140px; margin: 0 auto; padding: 28px 20px 60px; }
   header h1 {
     display: flex; align-items: center; gap: 12px;
     margin: 0 0 6px; font-size: 30px; font-weight: 650;
   }
   header h1 .ico { font-size: 28px; }
-  header p.lead { margin: 0 0 24px; color: var(--muted); max-width: 720px; }
+  header p.lead { margin: 0 0 24px; color: var(--muted); max-width: 760px; }
   .layout { display: grid; grid-template-columns: 300px 1fr; gap: 22px; align-items: start; }
   @media (max-width: 860px) { .layout { grid-template-columns: 1fr; } }
   .card {
@@ -59,7 +59,7 @@
 
   .drop {
     border: 2px dashed var(--ok-line); border-radius: 12px; background: var(--card);
-    padding: 26px 20px; text-align: center; cursor: pointer; transition: background .15s;
+    padding: 24px 20px; text-align: center; cursor: pointer; transition: background .15s;
   }
   .drop:hover, .drop.over { background: var(--ok-bg); }
   .drop strong { display: block; margin-bottom: 4px; }
@@ -69,36 +69,201 @@
   .msg { margin-top: 16px; padding: 13px 16px; border-radius: 10px; font-size: 15px; }
   .msg.info { background: var(--ok-bg); border: 1px solid var(--ok-line); }
   .msg.error { background: var(--err-bg); border: 1px solid var(--err-line); color: #8f2020; }
-  .msg.result { background: var(--ok-bg); border: 1px solid var(--ok-line); }
 
-  .result-head { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin-bottom: 12px; }
-  .result-head .stats { color: var(--muted); font-size: 14px; }
+  .metrics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 16px 0; }
+  @media (max-width: 700px) { .metrics { grid-template-columns: repeat(2, 1fr); } }
+  .metric { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+  .metric .val { font-size: 21px; font-weight: 650; }
+  .metric .lbl { font-size: 12.5px; color: var(--muted); }
+
+  .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin: 14px 0; }
   button.download {
     padding: 11px 22px; font-size: 15px; font-weight: 600;
     background: var(--accent); color: var(--accent-ink);
     border: 0; border-radius: 9px; cursor: pointer;
   }
   button.download:hover { filter: brightness(1.08); }
+
+  .tabs { display: flex; gap: 4px; border-bottom: 2px solid var(--line); margin: 18px 0 14px; }
+  .tabs button {
+    border: 0; background: none; padding: 9px 16px; font-size: 14.5px; cursor: pointer;
+    color: var(--muted); border-bottom: 2px solid transparent; margin-bottom: -2px;
+  }
+  .tabs button.active { color: var(--accent); border-bottom-color: var(--accent); font-weight: 600; }
+  .tab-page { display: none; }
+  .tab-page.active { display: block; }
+
+  .charts { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+  @media (max-width: 800px) { .charts { grid-template-columns: 1fr; } }
+  .chart { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+  .chart .cap { font-size: 13.5px; font-weight: 600; margin-bottom: 8px; }
+  .chart svg { width: 100%; height: auto; display: block; }
+  .legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 12px; color: var(--muted); margin-top: 6px; }
+  .legend span { display: inline-flex; align-items: center; gap: 5px; }
+  .legend i { width: 12px; height: 3px; border-radius: 2px; display: inline-block; }
+
+  table.data {
+    width: 100%; border-collapse: collapse; font-size: 13.5px;
+    background: var(--card); border: 1px solid var(--line); border-radius: 10px; overflow: hidden;
+  }
+  table.data th, table.data td { padding: 7px 10px; border-bottom: 1px solid var(--line); text-align: right; }
+  table.data th { background: #eef3f8; font-weight: 600; }
+  table.data th:first-child, table.data td:first-child { text-align: left; }
+  .scroll { max-height: 420px; overflow: auto; border-radius: 10px; }
+
   pre {
     margin: 0; padding: 14px 16px; background: #10161d; color: #cfe3f7;
     border-radius: 10px; overflow-x: auto; font: 13px/1.6 var(--mono);
   }
-  details { margin-top: 12px; }
-  summary { cursor: pointer; color: var(--accent); font-size: 14px; }
-
+  details.instr {
+    background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+    padding: 14px 20px; margin-bottom: 18px;
+  }
+  details.instr summary { cursor: pointer; font-weight: 650; font-size: 17px; }
+  details.instr h3 { font-size: 16px; margin: 18px 0 8px; }
+  details.instr ol, details.instr ul { padding-left: 22px; }
+  details.instr li { margin: 4px 0; }
+  details.instr table { border-collapse: collapse; margin: 10px 0; font-size: 14px; }
+  details.instr th, details.instr td { border: 1px solid var(--line); padding: 6px 10px; }
+  details.instr .note {
+    background: var(--ok-bg); border: 1px solid var(--ok-line);
+    border-radius: 8px; padding: 10px 14px; margin-top: 14px; font-size: 14px;
+  }
+  code { font-family: var(--mono); background: #eef3f8; padding: 1px 5px; border-radius: 4px; font-size: 0.92em; }
+  .formula { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 20px; margin-top: 18px; }
+  .formula summary { cursor: pointer; font-weight: 600; }
+  .formula .eq { font-size: 18px; text-align: center; margin: 12px 0; }
   .example { margin-top: 22px; }
   .example h2 { margin: 0 0 10px; font-size: 18px; }
-  .example pre { color: #cfe3f7; }
   footer { margin-top: 18px; color: var(--muted); font-size: 13px; }
+  a { color: var(--accent); }
 </style>
 </head>
 <body>
 <div class="wrap">
   <header>
-    <h1><span class="ico">&#128268;</span> Конвертер из .csv в .s1p</h1>
-    <p class="lead">Преобразование измеренных частоты и импеданса R + jX в однопортовый файл Touchstone S1P.
-      Всё считается прямо в браузере, файлы никуда не отправляются.</p>
+    <h1><span class="ico">&#128225;</span> Конвертер из .csv в .s1p</h1>
+    <p class="lead">Преобразование частоты и импеданса R + jX, вычисленных в MMANA-GAL,
+      в однопортовый файл Touchstone S1P. Всё считается прямо в браузере, файлы никуда не отправляются.</p>
   </header>
+
+  <details class="instr" open>
+    <summary>Инструкция: MMANA-GAL &rarr; CSV &rarr; S1P</summary>
+    <p>Эта страница предназначена для преобразования <strong>частотной таблицы импеданса из MMANA-GAL</strong>
+      в однопортовый файл Touchstone <strong>.s1p</strong>. Сначала нужно получить правильный CSV в MMANA-GAL,
+      затем загрузить его сюда.</p>
+
+    <h3>Шаг 1. Подготовьте модель антенны в MMANA-GAL</h3>
+    <ol>
+      <li>Откройте нужную модель антенны (<strong>.maa</strong>) в MMANA-GAL.</li>
+      <li>Проверьте геометрию, источник питания и нагрузки. Убедитесь, что источник установлен в той точке,
+        импеданс которой вы хотите экспортировать.</li>
+      <li>Перейдите на вкладку <strong>Calculate</strong> («Вычисления») и нажмите <strong>Start</strong> («Пуск»).
+        Убедитесь, что расчёт завершился без ошибок.</li>
+      <li>Для проекта с несколькими источниками дополнительно проверьте, какой источник считается первым:
+        в некоторых таблицах MMANA-GAL импеданс Za отображается только для первого источника.</li>
+    </ol>
+    <p><strong>Важно:</strong> обычный результат расчёта на одной частоте и график в окне Plots —
+      ещё не нужный CSV-файл. Для конвертера нужна именно таблица частотных характеристик.</p>
+
+    <h3>Шаг 2. Выберите правильный экспорт CSV</h3>
+    <p>В главном меню MMANA-GAL откройте:</p>
+    <p><strong>File (Файл) &rarr; Table F/SWR/Gain/Z (*.csv)</strong></p>
+    <p>В русской локализации название может выглядеть как «Создать таблицу F/КСВ/Ga/Z (*.csv)».</p>
+    <p>Это нужный тип экспорта: таблица содержит изменение импеданса R и jX, КСВ, усиления Ga
+      и отношения вперёд/назад F/B в зависимости от частоты.</p>
+    <p><strong>Не выбирайте вместо него:</strong></p>
+    <ul>
+      <li><strong>Table of currents (*.csv)</strong> — таблица токов по сегментам;</li>
+      <li><strong>Table of near fields (*.csv)</strong> — данные ближнего поля;</li>
+      <li><strong>Table of Angle/Gain (*.csv)</strong> — углы и усиление, то есть диаграмма направленности;</li>
+      <li><strong>Create list F/R/J/X (*.nwl)</strong> — другой формат файла, не CSV.</li>
+    </ul>
+    <p>Для конвертации нужны именно <strong>частота, R и jX</strong>. Остальные столбцы частотной таблицы
+      будут проигнорированы.</p>
+
+    <h3>Шаг 3. Настройте частотный диапазон</h3>
+    <p>После выбора <strong>Создать таблицу F/КСВ/Ga/Z (*.csv)</strong> откроется окно параметров частотного расчёта.</p>
+    <ol>
+      <li><strong>Fmin</strong> — начальная частота диапазона, в МГц.</li>
+      <li><strong>Fmax</strong> — конечная частота диапазона, в МГц.</li>
+      <li><strong>Step</strong> — шаг по частоте. Чем меньше шаг, тем больше точек и тем подробнее будет таблица,
+        но тем дольше продлится расчёт.</li>
+      <li>Если в окне есть флажок <strong>Без согласования</strong>, включите его. Это нужно, чтобы в CSV попали
+        также точки, которые не удовлетворяют условию согласования.</li>
+      <li>Нажмите <strong>OK</strong>, выберите папку и имя файла с расширением <strong>.csv</strong>.</li>
+    </ol>
+    <p>После нажатия <strong>Да</strong> MMANA-GAL выполняет серию расчётов. Во время этого процесса программа
+      может выглядеть занятой или не реагировать на команды. <strong>Не закрывайте её и не пытайтесь повторно
+      запускать экспорт</strong> — дождитесь завершения расчёта и возвращения управления программой.
+      При широком диапазоне и маленьком шаге это может занять несколько минут.</p>
+
+    <h3>Шаг 4. Проверьте полученный CSV</h3>
+    <p>В частотной таблице должны присутствовать столбцы, соответствующие следующим величинам:</p>
+    <table>
+      <tr><th>Столбец</th><th>Что означает</th><th>Используется конвертером</th></tr>
+      <tr><td>F (MHz) или Freq(MHz)</td><td>Частота, МГц</td><td>Да</td></tr>
+      <tr><td>R (Ohm)</td><td>Активная часть импеданса, Ом</td><td>Да</td></tr>
+      <tr><td>jX (Ohm)</td><td>Реактивная часть импеданса, Ом</td><td>Да</td></tr>
+      <tr><td>SWR 50</td><td>КСВ относительно 50 Ом</td><td>Нет</td></tr>
+      <tr><td>Ga, F/B</td><td>Усиление и отношение вперёд/назад</td><td>Нет</td></tr>
+    </table>
+    <p>Названия и дополнительные столбцы могут немного отличаться между версиями MMANA-GAL. Конвертер распознаёт
+      частоту в заголовках F, F (MHz), Freq(MHz), а также столбцы R и jX.</p>
+    <p><strong>Необязательно открывать и пересохранять файл в Excel.</strong> Предпочтительно загружать исходный CSV,
+      созданный MMANA-GAL. Если вы всё же пересохраняли его в табличном редакторе, убедитесь, что разделители
+      и десятичные знаки не повредили числовые столбцы.</p>
+
+    <h3>Шаг 5. Загрузите CSV в этот конвертер</h3>
+    <ol>
+      <li>В поле <strong>«Загрузить исходный файл .csv»</strong> выберите файл, который создала MMANA-GAL.</li>
+      <li>В боковой панели проверьте единицы частоты. Для стандартного экспорта MMANA-GAL обычно подходит
+        <strong>«Автоматически»</strong>: заголовок F (MHz) будет распознан как МГц. При необходимости задайте
+        единицы вручную.</li>
+      <li>Укажите опорное сопротивление Z&#8320;. Оставьте <strong>50 Ом</strong>, если хотите получить S11
+        относительно 50-омной системы.</li>
+      <li>Выберите выходные единицы частоты. Обычно удобно оставить <strong>MHz</strong>.</li>
+      <li>Выберите представление S11:
+        <ul>
+          <li><strong>RI</strong> — действительная и мнимая части коэффициента отражения;</li>
+          <li><strong>MA</strong> — модуль и фаза в градусах.</li>
+        </ul>
+        Для большинства задач можно оставить <strong>RI</strong>.</li>
+    </ol>
+
+    <h3>Шаг 6. Проверьте результат и скачайте S1P</h3>
+    <p>После загрузки появятся число частотных точек, диапазон частот, минимальный модуль S11 и максимальный КСВ.
+      Ниже доступны графики и таблицы импеданса и коэффициента отражения.</p>
+    <p>Нажмите <strong>«Скачать файл S1P»</strong>. Внутри файла будет строка заголовка вида
+      <code># MHz S RI R 50</code>. Она означает: частота в МГц, однопортовые S-параметры, формат real/imaginary,
+      опорное сопротивление 50 Ом.</p>
+
+    <h3>Как именно считается S11</h3>
+    <p>Из MMANA-GAL берутся только активная и реактивная части импеданса:</p>
+    <p class="eq">Z = R + jX</p>
+    <p>Затем для выбранного опорного сопротивления вычисляется коэффициент отражения:</p>
+    <p class="eq">S11 = (Z &minus; Z&#8320;) / (Z + Z&#8320;)</p>
+    <p>Поэтому столбцы SWR, Ga и F/B из CSV не переносятся в .s1p. КСВ на странице рассчитывается заново
+      из полученного S11.</p>
+
+    <h3>Частые проблемы</h3>
+    <ul>
+      <li><strong>«Не найдены столбцы частоты, R и jX».</strong> Скорее всего, экспортирован не тот CSV.
+        Вернитесь в MMANA-GAL и выберите File &rarr; Table F/SWR/Gain/Z (*.csv), а не таблицу токов,
+        ближнего поля или углов/усиления.</li>
+      <li><strong>Получилось слишком мало точек.</strong> Проверьте диапазон Fmin–Fmax, шаг частоты
+        и флажок Not Match.</li>
+      <li><strong>Частота отображается не в том диапазоне.</strong> Проверьте единицы в боковой панели.
+        Для F (MHz) должна использоваться единица MHz.</li>
+      <li><strong>Кривая импеданса выглядит грубой.</strong> Уменьшите шаг в MMANA-GAL и создайте CSV заново.
+        Конвертер не добавляет промежуточные расчётные точки.</li>
+    </ul>
+    <p>Полезные материалы: <a href="https://gal-ana.de/basicmm/ru/" target="_blank" rel="noopener">справка MMANA-GAL Basic</a>
+      &middot; <a href="https://www.ok2kkw.com/xyz/ground_gain_measurement_procedure_v1-0.pdf#page=27" target="_blank" rel="noopener">пример расположения команды экспорта в меню File</a>.</p>
+
+    <div class="note">Для конвертации используй только CSV из пункта
+      «File &rarr; Table F/SWR/Gain/Z (*.csv)». В нём должны быть частота, R и jX.</div>
+  </details>
 
   <div class="layout">
     <aside class="card">
@@ -108,7 +273,7 @@
         <label for="z0">Опорное сопротивление Z&#8320;, Ом</label>
         <div class="stepper">
           <button type="button" id="z0minus" aria-label="Уменьшить">&minus;</button>
-          <input type="number" id="z0" value="50" step="0.01" min="0.01">
+          <input type="number" id="z0" value="50" step="1" min="0.1">
           <button type="button" id="z0plus" aria-label="Увеличить">+</button>
         </div>
       </div>
@@ -116,7 +281,7 @@
       <div class="field">
         <label for="inputUnit">Единицы частоты во входном CSV</label>
         <select id="inputUnit">
-          <option value="auto" selected>Автоматически</option>
+          <option value="Auto" selected>Автоматически</option>
           <option value="Hz">Hz</option>
           <option value="kHz">kHz</option>
           <option value="MHz">MHz</option>
@@ -128,10 +293,10 @@
       <div class="field">
         <label for="outputUnit">Единицы частоты в S1P</label>
         <select id="outputUnit">
-          <option value="Hz">Hz</option>
-          <option value="kHz">kHz</option>
           <option value="MHz" selected>MHz</option>
           <option value="GHz">GHz</option>
+          <option value="kHz">kHz</option>
+          <option value="Hz">Hz</option>
         </select>
       </div>
 
@@ -141,7 +306,7 @@
           <label><input type="radio" name="fmt" value="RI" checked> RI</label>
           <label><input type="radio" name="fmt" value="MA"> MA</label>
         </div>
-        <div class="hint">RI &mdash; мнимая и вещественная части, MA &mdash; модуль и угол в градусах.</div>
+        <div class="hint">RI &mdash; действительная и мнимая части S11; MA &mdash; модуль S11 и фаза в градусах.</div>
       </div>
 
       <div class="side-note">Используются только частота, R и X.
@@ -151,19 +316,29 @@
     <main>
       <div class="drop" id="drop">
         <strong>Загрузить исходный файл .csv</strong>
-        <span class="sub">CSV, TXT &mdash; или перетащите файл сюда</span>
+        <span class="sub">Файл из MMANA-GAL: File &rarr; Table F/SWR/Gain/Z (*.csv) &mdash; или перетащите его сюда</span>
         <input type="file" id="file" accept=".csv,.txt,text/csv,text/plain">
       </div>
+
+      <div id="output"></div>
 
       <div class="msg info" id="msg">Загрузите файл .csv, чтобы рассчитать S11 и скачать готовый файл .s1p.</div>
 
       <section class="example">
         <h2>Пример входных данных</h2>
-        <pre>Freq(MHz);R(Ohm);jX(Ohm);SWR(50.00Ohm);Ga(dBi);F/B(dB)
-140.0;32.38;-46.86;3.24;5.63;-0.34
-141.25;33.69;-39.49;2.72;5.85;-0.42
-142.5;36.64;-31.97;2.2;6.23;-0.75</pre>
+        <pre>F (MHz),R (Ohm),jX (Ohm),SWR 50,Ga dBi,F/B dB
+140.0,32.38,-46.86,3.24,5.63,-0.34
+141.25,33.69,-39.49,2.72,5.85,-0.42
+142.5,36.64,-31.97,2.2,6.23,-0.75</pre>
       </section>
+
+      <details class="formula">
+        <summary>Формула преобразования</summary>
+        <div class="eq">Z = R + jX</div>
+        <div class="eq">S&#8321;&#8321; = &Gamma; = (Z &minus; Z&#8320;) / (Z + Z&#8320;)</div>
+        <p>S1P содержит частоту и комплексный коэффициент отражения одного порта.
+          Усиление Ga и F/B не являются S-параметрами и в S1P не записываются.</p>
+      </details>
     </main>
   </div>
 
@@ -179,6 +354,7 @@
   var fileInput = document.getElementById("file");
   var drop = document.getElementById("drop");
   var msg = document.getElementById("msg");
+  var output = document.getElementById("output");
   var z0Input = document.getElementById("z0");
   var inputUnitEl = document.getElementById("inputUnit");
   var outputUnitEl = document.getElementById("outputUnit");
@@ -194,14 +370,60 @@
     return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
   }
 
-  function setInfo(html, kind) {
-    msg.className = "msg " + (kind || "info");
-    msg.innerHTML = html;
-  }
+  function fmt(v, p) { return CsvToS1p.fmtG(v, p || 6); }
 
   function outFileName() {
     var base = (state.fileName || "output").replace(/\.[^.]*$/, "");
-    return base + ".s1p";
+    return (base || "converted") + ".s1p";
+  }
+
+  /* --- простой SVG-график --- */
+  function lineChart(title, series, xValues) {
+    var W = 460, H = 220, padL = 52, padR = 10, padT = 10, padB = 28;
+    var xs = xValues, xmin = xs[0], xmax = xs[xs.length - 1];
+    var ymin = Infinity, ymax = -Infinity;
+    series.forEach(function (s) {
+      s.values.forEach(function (v) {
+        if (isFinite(v)) { if (v < ymin) ymin = v; if (v > ymax) ymax = v; }
+      });
+    });
+    if (!isFinite(ymin)) { ymin = 0; ymax = 1; }
+    if (ymin === ymax) { ymin -= 1; ymax += 1; }
+    var pad = (ymax - ymin) * 0.05; ymin -= pad; ymax += pad;
+    function X(v) { return padL + (v - xmin) / (xmax - xmin || 1) * (W - padL - padR); }
+    function Y(v) { return padT + (1 - (v - ymin) / (ymax - ymin)) * (H - padT - padB); }
+
+    var svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" xmlns="http://www.w3.org/2000/svg">';
+    for (var g = 0; g <= 4; g++) {
+      var yv = ymin + (ymax - ymin) * g / 4, y = Y(yv);
+      svg += '<line x1="' + padL + '" y1="' + y + '" x2="' + (W - padR) + '" y2="' + y +
+        '" stroke="#e3eaf2" stroke-width="1"/>';
+      svg += '<text x="' + (padL - 6) + '" y="' + (y + 4) + '" font-size="10" fill="#5b6b7c" text-anchor="end">' +
+        esc(fmt(yv, 4)) + '</text>';
+    }
+    svg += '<text x="' + padL + '" y="' + (H - 8) + '" font-size="10" fill="#5b6b7c">' + esc(fmt(xmin, 6)) + '</text>';
+    svg += '<text x="' + (W - padR) + '" y="' + (H - 8) + '" font-size="10" fill="#5b6b7c" text-anchor="end">' + esc(fmt(xmax, 6)) + '</text>';
+    series.forEach(function (s) {
+      var pts = [], segments = [];
+      for (var i = 0; i < s.values.length; i++) {
+        if (isFinite(s.values[i])) {
+          pts.push(X(xs[i]).toFixed(1) + "," + Y(s.values[i]).toFixed(1));
+        } else if (pts.length) {
+          segments.push(pts.join(" ")); pts = [];
+        }
+      }
+      if (pts.length) segments.push(pts.join(" "));
+      segments.forEach(function (seg) {
+        svg += '<polyline points="' + seg + '" fill="none" stroke="' + s.color +
+          '" stroke-width="1.8" stroke-linejoin="round"/>';
+      });
+    });
+    svg += "</svg>";
+    var legend = series.map(function (s) {
+      return '<span><i style="background:' + s.color + '"></i>' + esc(s.name) + '</span>';
+    }).join("");
+    return '<div class="chart"><div class="cap">' + esc(title) + "</div>" + svg +
+      '<div class="legend">' + legend + "</div></div>";
   }
 
   function render() {
@@ -216,27 +438,93 @@
         format: currentFormat()
       });
     } catch (e) {
-      setInfo("<strong>Ошибка:</strong> " + esc(e.message), "error");
+      output.innerHTML = "";
+      msg.className = "msg error";
+      msg.innerHTML = "<strong>Не удалось обработать файл:</strong> " + esc(e.message);
       return;
     }
 
-    var preview = result.s1pText.split("\n").slice(0, 12).join("\n");
-    if (result.count > 9) preview += "\n...";
-    var freqRange = result.freqMin === result.freqMax
-      ? CsvToS1p.fmtG(result.freqMin, 12) + " MHz"
-      : CsvToS1p.fmtG(result.freqMin, 12) + " &ndash; " + CsvToS1p.fmtG(result.freqMax, 12) + " MHz";
+    // Сводные показатели (как calculate_s_parameters: |S11| в дБ и КСВ).
+    var samples = result.samples;
+    var freqs = [], minDb = Infinity, maxSwr = -Infinity, swrInf = false;
+    var s11Db = [], swr = [], rVals = [], xVals = [];
+    samples.forEach(function (s) {
+      freqs.push(s.freqMHz);
+      rVals.push(s.r);
+      xVals.push(s.x);
+      var mag = Math.hypot(s.re, s.im);
+      var db = mag > 0 ? 20 * Math.log10(mag) : -Infinity;
+      s11Db.push(db);
+      if (db < minDb) minDb = db;
+      if (mag < 1) {
+        var v = (1 + mag) / (1 - mag);
+        swr.push(v);
+        if (v > maxSwr) maxSwr = v;
+      } else {
+        swr.push(Infinity);
+        swrInf = true;
+      }
+    });
+    var minS11Text = minDb === -Infinity ? "&minus;&infin; dB" : fmt(minDb, 2) + " дБ";
+    var maxSwrText = swrInf ? "&infin;" : fmt(maxSwr, 2);
+    var rangeText = result.freqMin === result.freqMax
+      ? fmt(result.freqMin, 6) + " МГц"
+      : fmt(result.freqMin, 6) + "–" + fmt(result.freqMax, 6) + " МГц";
 
-    setInfo(
-      '<div class="result-head">' +
-        '<button class="download" id="download">&#8681; Скачать ' + esc(outFileName()) + "</button>" +
-        '<span class="stats">Точек: <strong>' + result.count + "</strong> &middot; частоты " + freqRange + "</span>" +
-      "</div>" +
-      "<pre>" + esc(preview) + "</pre>" +
-      '<details><summary>Как считается S11</summary>' +
-      '<p class="hint">S11 = (Z &minus; Z&#8320;) / (Z + Z&#8320;), где Z = R + jX. ' +
-      "Частоты сортируются по возрастанию, файл записывается в формате Touchstone 1.1.</p></details>",
-      "result"
-    );
+    // Таблицы.
+    var rowsS11 = "", rowsZ = "";
+    samples.forEach(function (s, i) {
+      var mag = Math.hypot(s.re, s.im);
+      var db = s11Db[i], ph = Math.atan2(s.im, s.re) * 180 / Math.PI;
+      rowsS11 += "<tr><td>" + fmt(s.freqMHz, 9) + "</td><td>" + fmt(s.re, 9) + "</td><td>" + fmt(s.im, 9) +
+        "</td><td>" + (db === -Infinity ? "&minus;&infin;" : fmt(db, 4)) + "</td><td>" + fmt(ph, 4) +
+        "</td><td>" + (isFinite(swr[i]) ? fmt(swr[i], 4) : "&infin;") + "</td></tr>";
+      rowsZ += "<tr><td>" + fmt(s.freqMHz, 9) + "</td><td>" + fmt(s.r, 9) + "</td><td>" + fmt(s.x, 9) + "</td></tr>";
+    });
+
+    output.innerHTML =
+      '<div class="metrics">' +
+        '<div class="metric"><div class="val">' + result.count + '</div><div class="lbl">Точек</div></div>' +
+        '<div class="metric"><div class="val">' + rangeText + '</div><div class="lbl">Диапазон</div></div>' +
+        '<div class="metric"><div class="val">' + minS11Text + '</div><div class="lbl">Минимальный |S11|</div></div>' +
+        '<div class="metric"><div class="val">' + maxSwrText + '</div><div class="lbl">Максимальный КСВ</div></div>' +
+      '</div>' +
+      '<div class="actions">' +
+        '<button class="download" id="download">&#11015;&#65039; Скачать файл S1P</button>' +
+      '</div>' +
+      '<p class="hint" style="margin-top:-6px">Единица частоты в исходном файле: <strong>' +
+        esc(result.detectedUnit) + '</strong>. Строки отсортированы по возрастанию частоты.</p>' +
+
+      '<div class="tabs">' +
+        '<button class="active" data-tab="t1">S11 и КСВ</button>' +
+        '<button data-tab="t2">Импеданс</button>' +
+        '<button data-tab="t3">Содержимое S1P</button>' +
+      '</div>' +
+      '<div class="tab-page active" id="t1">' +
+        '<div class="charts">' +
+          lineChart("Модуль коэффициента отражения |S11|, дБ",
+            [{ name: "|S11|, дБ", color: "#1f6feb", values: s11Db }], freqs) +
+          lineChart("Коэффициент стоячей волны относительно Z₀",
+            [{ name: "КСВ", color: "#d4682f", values: swr }], freqs) +
+        '</div>' +
+        '<div class="scroll"><table class="data"><thead><tr>' +
+          '<th>Частота, МГц</th><th>Re(S11)</th><th>Im(S11)</th><th>|S11|, дБ</th><th>Фаза S11, град</th><th>КСВ</th>' +
+        '</tr></thead><tbody>' + rowsS11 + '</tbody></table></div>' +
+      '</div>' +
+      '<div class="tab-page" id="t2">' +
+        '<div class="charts">' +
+          lineChart("Входной импеданс Z = R + jX",
+            [{ name: "R, Ом", color: "#1f6feb", values: rVals },
+             { name: "X, Ом", color: "#2e9e5b", values: xVals }], freqs) +
+        '</div>' +
+        '<div class="scroll"><table class="data"><thead><tr>' +
+          '<th>Частота, МГц</th><th>Активное сопротивление R, Ом</th><th>Реактивное сопротивление X, Ом</th>' +
+        '</tr></thead><tbody>' + rowsZ + '</tbody></table></div>' +
+      '</div>' +
+      '<div class="tab-page" id="t3"><pre>' + esc(result.s1pText) + '</pre></div>';
+
+    msg.className = "msg info";
+    msg.innerHTML = "Файл обработан: <strong>" + esc(outFileName()) + "</strong>. Проверьте результат и скачайте S1P.";
 
     document.getElementById("download").addEventListener("click", function () {
       var blob = new Blob([result.s1pText], { type: "text/plain;charset=us-ascii" });
@@ -247,6 +535,17 @@
       a.click();
       document.body.removeChild(a);
       URL.revokeObjectURL(a.href);
+    });
+
+    Array.prototype.forEach.call(output.querySelectorAll(".tabs button"), function (btn) {
+      btn.addEventListener("click", function () {
+        Array.prototype.forEach.call(output.querySelectorAll(".tabs button"), function (b) {
+          b.classList.toggle("active", b === btn);
+        });
+        Array.prototype.forEach.call(output.querySelectorAll(".tab-page"), function (p) {
+          p.classList.toggle("active", p.id === btn.getAttribute("data-tab"));
+        });
+      });
     });
   }
 
@@ -272,11 +571,11 @@
   });
 
   document.getElementById("z0minus").addEventListener("click", function () {
-    z0Input.value = Math.max(0.01, Number(z0Input.value || 50) - 1).toFixed(2);
+    z0Input.value = Math.max(0.1, Number(z0Input.value || 50) - 1);
     render();
   });
   document.getElementById("z0plus").addEventListener("click", function () {
-    z0Input.value = (Number(z0Input.value || 50) + 1).toFixed(2);
+    z0Input.value = Number(z0Input.value || 50) + 1;
     render();
   });
 

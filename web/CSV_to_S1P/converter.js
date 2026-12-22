@@ -118,7 +118,8 @@
     for (var i = 0; i < headers.length; i++) names.push(normalizeHeader(headers[i]));
 
     var frequency = findIndex(names, function (h) {
-      return h.indexOf("freq") !== -1 || h.indexOf("частот") !== -1;
+      return h.indexOf("freq") !== -1 || h.indexOf("частот") !== -1 ||
+        /^f(?:hz|khz|mhz|ghz)?$/.test(h); // MMANA-GAL: F, F (MHz) и т.п.
     });
     var resistance = findIndex(names, function (h) {
       return h === "r" || h === "rohm" || h === "resistance" || h === "real" ||
@@ -363,6 +364,7 @@
       count: samples.length,
       freqMin: samples[0].freqMHz,
       freqMax: samples[samples.length - 1].freqMHz,
+      detectedUnit: cols.unit,
       samples: samples,
       rows: rows
     };

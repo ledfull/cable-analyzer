@@ -74,6 +74,10 @@ const cases = [
   ["example MA out GHz", "example.csv", { format: "MA", outputUnit: "GHz" }],
   ["bad_row", "bad_row.csv", {}],
   ["bad_cols", "bad_cols.csv", {}],
+  ["mmana_comma", "mmana_comma.csv", {}],
+  ["mmana_comma MA", "mmana_comma.csv", { format: "MA" }],
+  ["mmana_semicolon", "mmana_semicolon.csv", {}],
+  ["mmana_semicolon out Hz", "mmana_semicolon.csv", { outputUnit: "Hz" }],
 ];
 
 for (const [label, file, over] of cases) {
