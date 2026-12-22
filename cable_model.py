@@ -98,7 +98,11 @@ def estimate_characteristic_impedance(
                     - delta_short * z_open * z_load_open
                 )
 
-            scale = np.maximum(1.0, np.abs(numerator))
+            scale = np.maximum.reduce((
+                np.ones(z_open.shape),
+                np.abs(delta_open),
+                np.abs(delta_short),
+            ))
             valid_denominator = np.abs(denominator) > 1e-12 * scale
             zc_squared = np.full(z_open.shape, np.nan + 1j * np.nan, dtype=complex)
             np.divide(
