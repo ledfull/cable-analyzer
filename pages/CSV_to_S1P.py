@@ -13,10 +13,10 @@ from csv_to_s1p_converter import (
 
 st.set_page_config(page_title="Конвертер из .csv в .s1p", page_icon="📡", layout="wide")
 st.title("📡 Конвертер из .csv в .s1p")
-st.caption("Преобразование измеренных частоты и импеданса R + jX в однопортовый файл Touchstone S1P.")
+st.caption("Преобразование частоты и импеданса R + jX, вычисленных в MMANA-GAL, в однопортовый файл Touchstone S1P.")
 
 
-with st.expander("Подробная инструкция: MMANA-GAL → CSV → S1P", expanded=True):
+with st.expander("Инструкция: MMANA-GAL → CSV → S1P", expanded=True):
     st.markdown(
         """
         Эта страница предназначена для преобразования **частотной таблицы импеданса из MMANA-GAL** в однопортовый файл Touchstone **.s1p**. Сначала нужно получить правильный CSV в MMANA-GAL, затем загрузить его сюда.
