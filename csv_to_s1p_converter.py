@@ -43,7 +43,9 @@ def _normalize(value: str) -> str:
 def _locate_columns(headers: list[str]) -> tuple[int, int, int, str]:
     names = [_normalize(value) for value in headers]
     frequency = next((i for i, h in enumerate(names)
-                      if "freq" in h or "частот" in h), None)
+                      if "freq" in h
+                      or "частот" in h
+                      or re.fullmatch(r"f(?:hz|khz|mhz|ghz)?", h) is not None), None)
     resistance = next((i for i, h in enumerate(names)
                        if h in {"r", "rohm", "rohm", "resistance", "real", "rez"}
                        or h.startswith("rohms")), None)
