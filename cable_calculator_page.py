@@ -1056,7 +1056,7 @@ if result is not None:
         )
 
         st.caption(
-            f'Вне зоны отдельно: ХХ — {zstats["smith_open_kept_count"]}, '
+            f'Точек вне зоны исключения: ХХ — {zstats["smith_open_kept_count"]}, '
             f'КЗ — {zstats["smith_short_kept_count"]}. '
             f'В статистику Z₀ входят только пары, где оба измерения вне зон.'
         )
@@ -1071,7 +1071,7 @@ if result is not None:
     with right:
         st.markdown("#### Коэффициент укорочения")
         if np.isfinite(vstats["vf"]):
-            st.metric("Итоговый VF", f'{vstats["vf"]:.6f}')
+            st.metric("Итоговый коэффициент укорочения VF", f'{vstats["vf"]:.6f}')
             st.metric(
                 "Расхождение ХХ и КЗ",
                 f'{vstats["difference_pct"]:.3f} %'
