@@ -141,14 +141,14 @@ with st.sidebar:
 uploaded = st.file_uploader(
     "Загрузить исходный файл .csv",
     type=["csv", "txt"],
-    help="Например: Freq(MHz),R(Ohm),jX(Ohm),SWR,Ga,F/B",
+    help="Файл из MMANA-GAL: File → Table F/SWR/Gain/Z (*.csv)",
 )
 
 if uploaded is None:
     st.info("Загрузите файл .csv, чтобы рассчитать S11 и скачать готовый файл .s1p.")
     st.subheader("Пример входных данных")
     st.code(
-        "Freq(MHz),R(Ohm),jX(Ohm),SWR(50.0Ohm),Ga(dBi),F/B(dB)\n"
+        "F (MHz),R (Ohm),jX (Ohm),SWR 50,Ga dBi,F/B dB\n"
         "140.0,32.38,-46.86,3.24,5.63,-0.34\n"
         "141.25,33.69,-39.49,2.72,5.85,-0.42\n"
         "142.5,36.64,-31.97,2.2,6.23,-0.75",
