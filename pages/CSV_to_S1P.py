@@ -18,7 +18,8 @@ st.caption("Преобразование измеренных частоты и 
 with st.sidebar:
     st.header("Параметры")
     z0 = st.number_input("Опорное сопротивление Z₀, Ом", min_value=0.1, value=50.0, step=1.0)
-    input_unit = st.selectbox("Единицы частоты во входном CSV", ["Auto", "Hz", "kHz", "MHz", "GHz"])
+    input_unit_label = st.selectbox("Единицы частоты во входном CSV", ["Автоматически", "Hz", "kHz", "MHz", "GHz"])
+    input_unit = "Auto" if input_unit_label == "Автоматически" else input_unit_label
     output_unit = st.selectbox("Единицы частоты в S1P", ["MHz", "GHz", "kHz", "Hz"])
     representation = st.radio(
         "Представление S11 в S1P",
@@ -65,7 +66,7 @@ else:
     finite_swr = [value for value in swr_values if pd.notna(value)]
     max_swr_text = f"{max(finite_swr):.2f}" if finite_swr else "—"
 min_s11_db = float(results["S11 |Γ| dB"].min())
-min_s11_text = "−∞ dB" if min_s11_db == float("-inf") else f"{min_s11_db:.2f} dB"
+min_s11_text = "−∞ dB" if min_s11_db == float("-inf") else f"{min_s11_db:.2f} дБ"
 
 m1, m2, m3, m4 = st.columns(4)
 m1.metric("Точек", f"{len(results)}")
