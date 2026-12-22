@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Конвертер из .csv в .s1p</title>
+<style>
+  :root {
+    --bg: #f4f6f9;
+    --card: #ffffff;
+    --ink: #1c2733;
+    --muted: #5b6b7c;
+    --line: #dde4ec;
+    --accent: #1f6feb;
+    --accent-ink: #ffffff;
+    --ok-bg: #e8f2ff;
+    --ok-line: #b9d6fb;
+    --err-bg: #fdecec;
+    --err-line: #f3b8b8;
+    --mono: "Cascadia Mono", Consolas, "Courier New", monospace;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font: 16px/1.55 "Segoe UI", Roboto, Arial, sans-serif;
+  }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 28px 20px 60px; }
+  header h1 {
+    display: flex; align-items: center; gap: 12px;
+    margin: 0 0 6px; font-size: 30px; font-weight: 650;
+  }
+  header h1 .ico { font-size: 28px; }
+  header p.lead { margin: 0 0 24px; color: var(--muted); max-width: 720px; }
+  .layout { display: grid; grid-template-columns: 300px 1fr; gap: 22px; align-items: start; }
+  @media (max-width: 860px) { .layout { grid-template-columns: 1fr; } }
+  .card {
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 12px; padding: 18px 20px;
+  }
+  .card h2 { margin: 0 0 14px; font-size: 18px; font-weight: 650; }
+  .field { margin-bottom: 16px; }
+  .field label { display: block; font-size: 13.5px; font-weight: 600; margin-bottom: 6px; }
+  .hint { font-size: 12.5px; color: var(--muted); margin-top: 5px; }
+  input[type="number"], select {
+    width: 100%; padding: 9px 10px; font-size: 15px;
+    border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--ink);
+  }
+  .stepper { display: flex; gap: 8px; }
+  .stepper button {
+    flex: 0 0 42px; border: 1px solid var(--line); border-radius: 8px;
+    background: #f0f4f8; font-size: 18px; cursor: pointer;
+  }
+  .stepper button:hover { background: #e4ebf2; }
+  .radios { display: flex; gap: 18px; }
+  .radios label { display: flex; align-items: center; gap: 6px; font-weight: 500; cursor: pointer; }
+  .side-note { font-size: 12.5px; color: var(--muted); border-top: 1px solid var(--line); padding-top: 12px; }
+
+  .drop {
+    border: 2px dashed var(--ok-line); border-radius: 12px; background: var(--card);
+    padding: 26px 20px; text-align: center; cursor: pointer; transition: background .15s;
+  }
+  .drop:hover, .drop.over { background: var(--ok-bg); }
+  .drop strong { display: block; margin-bottom: 4px; }
+  .drop .sub { color: var(--muted); font-size: 13px; }
+  .drop input { display: none; }
+
+  .msg { margin-top: 16px; padding: 13px 16px; border-radius: 10px; font-size: 15px; }
+  .msg.info { background: var(--ok-bg); border: 1px solid var(--ok-line); }
+  .msg.error { background: var(--err-bg); border: 1px solid var(--err-line); color: #8f2020; }
+  .msg.result { background: var(--ok-bg); border: 1px solid var(--ok-line); }
+
+  .result-head { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin-bottom: 12px; }
+  .result-head .stats { color: var(--muted); font-size: 14px; }
+  button.download {
+    padding: 11px 22px; font-size: 15px; font-weight: 600;
+    background: var(--accent); color: var(--accent-ink);
+    border: 0; border-radius: 9px; cursor: pointer;
+  }
+  button.download:hover { filter: brightness(1.08); }
+  pre {
+    margin: 0; padding: 14px 16px; background: #10161d; color: #cfe3f7;
+    border-radius: 10px; overflow-x: auto; font: 13px/1.6 var(--mono);
+  }
+  details { margin-top: 12px; }
+  summary { cursor: pointer; color: var(--accent); font-size: 14px; }
+
+  .example { margin-top: 22px; }
+  .example h2 { margin: 0 0 10px; font-size: 18px; }
+  .example pre { color: #cfe3f7; }
+  footer { margin-top: 18px; color: var(--muted); font-size: 13px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1><span class="ico">&#128268;</span> Конвертер из .csv в .s1p</h1>
+    <p class="lead">Преобразование измеренных частоты и импеданса R + jX в однопортовый файл Touchstone S1P.
+      Всё считается прямо в браузере, файлы никуда не отправляются.</p>
+  </header>
+
+  <div class="layout">
+    <aside class="card">
+      <h2>Параметры</h2>
+
+      <div class="field">
+        <label for="z0">Опорное сопротивление Z&#8320;, Ом</label>
+        <div class="stepper">
+          <button type="button" id="z0minus" aria-label="Уменьшить">&minus;</button>
+          <input type="number" id="z0" value="50" step="0.01" min="0.01">
+          <button type="button" id="z0plus" aria-label="Увеличить">+</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="inputUnit">Единицы частоты во входном CSV</label>
+        <select id="inputUnit">
+          <option value="auto" selected>Автоматически</option>
+          <option value="Hz">Hz</option>
+          <option value="kHz">kHz</option>
+          <option value="MHz">MHz</option>
+          <option value="GHz">GHz</option>
+        </select>
+        <div class="hint">В режиме «Автоматически» единицы берутся из заголовка столбца частоты.</div>
+      </div>
+
+      <div class="field">
+        <label for="outputUnit">Единицы частоты в S1P</label>
+        <select id="outputUnit">
+          <option value="Hz">Hz</option>
+          <option value="kHz">kHz</option>
+          <option value="MHz" selected>MHz</option>
+          <option value="GHz">GHz</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label>Представление S11 в S1P</label>
+        <div class="radios">
+          <label><input type="radio" name="fmt" value="RI" checked> RI</label>
+          <label><input type="radio" name="fmt" value="MA"> MA</label>
+        </div>
+        <div class="hint">RI &mdash; мнимая и вещественная части, MA &mdash; модуль и угол в градусах.</div>
+      </div>
+
+      <div class="side-note">Используются только частота, R и X.
+        Столбцы SWR, Ga и F/B не нужны.</div>
+    </aside>
+
+    <main>
+      <div class="drop" id="drop">
+        <strong>Загрузить исходный файл .csv</strong>
+        <span class="sub">CSV, TXT &mdash; или перетащите файл сюда</span>
+        <input type="file" id="file" accept=".csv,.txt,text/csv,text/plain">
+      </div>
+
+      <div class="msg info" id="msg">Загрузите файл .csv, чтобы рассчитать S11 и скачать готовый файл .s1p.</div>
+
+      <section class="example">
+        <h2>Пример входных данных</h2>
+        <pre>Freq(MHz);R(Ohm);jX(Ohm);SWR(50.00Ohm);Ga(dBi);F/B(dB)
+140.0;32.38;-46.86;3.24;5.63;-0.34
+141.25;33.69;-39.49;2.72;5.85;-0.42
+142.5;36.64;-31.97;2.2;6.23;-0.75</pre>
+      </section>
+    </main>
+  </div>
+
+  <footer>Логика конвертации повторяет модуль csv_to_s1p_converter.py:
+    S11 = (Z &minus; Z&#8320;) / (Z + Z&#8320;), Z = R + jX. Разделитель &mdash; запятая, точка с запятой или табуляция.</footer>
+</div>
+
+<script src="converter.js"></script>
+<script>
+(function () {
+  "use strict";
+
+  var fileInput = document.getElementById("file");
+  var drop = document.getElementById("drop");
+  var msg = document.getElementById("msg");
+  var z0Input = document.getElementById("z0");
+  var inputUnitEl = document.getElementById("inputUnit");
+  var outputUnitEl = document.getElementById("outputUnit");
+  var state = { text: null, fileName: null };
+
+  function currentFormat() {
+    var radios = document.getElementsByName("fmt");
+    for (var i = 0; i < radios.length; i++) if (radios[i].checked) return radios[i].value;
+    return "RI";
+  }
+
+  function esc(s) {
+    return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  }
+
+  function setInfo(html, kind) {
+    msg.className = "msg " + (kind || "info");
+    msg.innerHTML = html;
+  }
+
+  function outFileName() {
+    var base = (state.fileName || "output").replace(/\.[^.]*$/, "");
+    return base + ".s1p";
+  }
+
+  function render() {
+    if (state.text === null) return;
+    var result;
+    try {
+      result = CsvToS1p.convert(state.text, {
+        fileName: state.fileName,
+        z0: Number(z0Input.value),
+        inputUnit: inputUnitEl.value,
+        outputUnit: outputUnitEl.value,
+        format: currentFormat()
+      });
+    } catch (e) {
+      setInfo("<strong>Ошибка:</strong> " + esc(e.message), "error");
+      return;
+    }
+
+    var preview = result.s1pText.split("\n").slice(0, 12).join("\n");
+    if (result.count > 9) preview += "\n...";
+    var freqRange = result.freqMin === result.freqMax
+      ? CsvToS1p.fmtG(result.freqMin, 12) + " MHz"
+      : CsvToS1p.fmtG(result.freqMin, 12) + " &ndash; " + CsvToS1p.fmtG(result.freqMax, 12) + " MHz";
+
+    setInfo(
+      '<div class="result-head">' +
+        '<button class="download" id="download">&#8681; Скачать ' + esc(outFileName()) + "</button>" +
+        '<span class="stats">Точек: <strong>' + result.count + "</strong> &middot; частоты " + freqRange + "</span>" +
+      "</div>" +
+      "<pre>" + esc(preview) + "</pre>" +
+      '<details><summary>Как считается S11</summary>' +
+      '<p class="hint">S11 = (Z &minus; Z&#8320;) / (Z + Z&#8320;), где Z = R + jX. ' +
+      "Частоты сортируются по возрастанию, файл записывается в формате Touchstone 1.1.</p></details>",
+      "result"
+    );
+
+    document.getElementById("download").addEventListener("click", function () {
+      var blob = new Blob([result.s1pText], { type: "text/plain;charset=us-ascii" });
+      var a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = outFileName();
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(a.href);
+    });
+  }
+
+  function loadFile(file) {
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function () {
+      state.text = CsvToS1p.decodeText(reader.result);
+      state.fileName = file.name;
+      render();
+    };
+    reader.readAsArrayBuffer(file);
+  }
+
+  fileInput.addEventListener("change", function () { loadFile(fileInput.files[0]); });
+  drop.addEventListener("click", function () { fileInput.click(); });
+  drop.addEventListener("dragover", function (e) { e.preventDefault(); drop.classList.add("over"); });
+  drop.addEventListener("dragleave", function () { drop.classList.remove("over"); });
+  drop.addEventListener("drop", function (e) {
+    e.preventDefault();
+    drop.classList.remove("over");
+    loadFile(e.dataTransfer.files[0]);
+  });
+
+  document.getElementById("z0minus").addEventListener("click", function () {
+    z0Input.value = Math.max(0.01, Number(z0Input.value || 50) - 1).toFixed(2);
+    render();
+  });
+  document.getElementById("z0plus").addEventListener("click", function () {
+    z0Input.value = (Number(z0Input.value || 50) + 1).toFixed(2);
+    render();
+  });
+
+  z0Input.addEventListener("input", render);
+  inputUnitEl.addEventListener("change", render);
+  outputUnitEl.addEventListener("change", render);
+  Array.prototype.forEach.call(document.getElementsByName("fmt"), function (r) {
+    r.addEventListener("change", render);
+  });
+})();
+</script>
+</body>
+</html>
