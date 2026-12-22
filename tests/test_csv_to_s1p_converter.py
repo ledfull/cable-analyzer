@@ -47,9 +47,9 @@ class ConverterTests(unittest.TestCase):
 
     def test_mmana_gal_frequency_characteristics_export(self):
         data = (
-            b"F (MHz),R (Ohm),jX (Ohm),SWR 50,Ga dBi,F/B dB\\n"
-            b"145.0,49.99,-17.37,1.41,6.96,-1.29\\n"
-            b"145.05,50.10,-16.80,1.40,6.97,-1.30\\n"
+            b"F (MHz),R (Ohm),jX (Ohm),SWR 50,Ga dBi,F/B dB\n"
+            b"145.0,49.99,-17.37,1.41,6.96,-1.29\n"
+            b"145.05,50.10,-16.80,1.40,6.97,-1.30\n"
         )
         frame, unit = parse_csv_bytes(data)
         self.assertEqual(unit, "MHz")
@@ -60,9 +60,9 @@ class ConverterTests(unittest.TestCase):
 
     def test_mmana_gal_semicolon_and_decimal_comma(self):
         data = (
-            "F (MHz);R (Ohm);jX (Ohm);SWR 50;Ga dBi;F/B dB\\n"
-            "145,0;49,99;-17,37;1,41;6,96;-1,29\\n"
-            "145,05;50,10;-16,80;1,40;6,97;-1,30\\n"
+            "F (MHz);R (Ohm);jX (Ohm);SWR 50;Ga dBi;F/B dB\n"
+            "145,0;49,99;-17,37;1,41;6,96;-1,29\n"
+            "145,05;50,10;-16,80;1,40;6,97;-1,30\n"
         ).encode("utf-8")
         frame, unit = parse_csv_bytes(data)
         self.assertEqual(unit, "MHz")
