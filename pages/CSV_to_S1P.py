@@ -58,8 +58,12 @@ except Exception as exc:
     st.error(f"Не удалось обработать файл: {exc}")
     st.stop()
 
-finite_swr = results["SWR"].replace([float("inf"), -float("inf")], pd.NA).dropna()
-max_swr = float(finite_swr.max()) if not finite_swr.empty else float("inf")
+swr_values = results["SWR"].tolist()
+if any(value == float("inf") for value in swr_values):
+    max_swr_text = "∞"
+else:
+    finite_swr = [value for value in swr_values if pd.notna(value)]
+    max_swr_text = f"{max(finite_swr):.2f}" if finite_swr else "—"
 min_s11_db = float(results["S11 |Γ| dB"].min())
 min_s11_text = "−∞ dB" if min_s11_db == float("-inf") else f"{min_s11_db:.2f} dB"
 
@@ -70,7 +74,7 @@ m2.metric(
     f'{results["Frequency (MHz)"].min():g}–{results["Frequency (MHz)"].max():g} МГц',
 )
 m3.metric("Минимальный |S11|", min_s11_text)
-m4.metric("Максимальный КСВ", "∞" if max_swr == float("inf") else f"{max_swr:.2f}")
+m4.metric("Максимальный КСВ", max_swr_text)
 
 st.caption(f"Единица частоты во входном файле: **{detected_unit}**. Данные отсортированы по частоте.")
 output_name = f"{Path(uploaded.name).stem or 'converted'}.s1p"
