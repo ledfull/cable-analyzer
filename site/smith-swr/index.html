@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Анализатор КСВ Smith 4.1 — Calc &amp; Conv</title>
+<style>
+body{margin:0;min-height:100vh;display:grid;place-items:center;background:#f3f6fa;color:#172235;font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+#loading,#error{max-width:620px;margin:24px;padding:22px;border:1px solid #dce4ee;border-radius:14px;background:#fff}
+#error{display:none;color:#9b2c2c}
+</style>
+</head>
+<body>
+<div id="loading">Загрузка анализатора Smith 4.1…</div><div id="error"></div>
+<script>
+(async function(){
+  try{
+    if(!('DecompressionStream' in window)) throw new Error('Этот браузер не поддерживает распаковку встроенного файла. Откройте страницу в актуальной версии Chrome, Edge, Firefox или Safari.');
+    const response=await fetch('./smith_swr_analyzer.html.gz');
+    if(!response.ok) throw new Error('Не удалось загрузить исходный файл анализатора (HTTP '+response.status+').');
+    const decompressed=response.body.pipeThrough(new DecompressionStream('gzip'));
+    let html=await new Response(decompressed).text();
+    html=html.replace('</style>', '.site-back{display:inline-flex;align-items:center;margin:0 0 17px;color:#2563eb;text-decoration:none;font-size:13px;font-weight:750}.site-back:hover{text-decoration:underline}</style>');
+    html=html.replace('<main class="page">','<main class="page"><a class="site-back" href="../">← Calc &amp; Conv · Все инструменты</a>');
+    if(!html.includes('class="site-back"')) throw new Error('Не удалось встроить ссылку возврата.');
+    document.open();document.write(html);document.close();
+  }catch(error){
+    document.getElementById('loading').style.display='none';
+    const box=document.getElementById('error');box.style.display='block';
+    box.textContent='Не удалось открыть инструмент: '+error.message+' ';
+    const a=document.createElement('a');a.href='../';a.textContent='Вернуться к Calc & Conv';box.appendChild(a);
+  }
+})();
+</script>
+</body></html>
