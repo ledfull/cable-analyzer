@@ -20,9 +20,41 @@ body{margin:0;min-height:100vh;display:grid;place-items:center;background:#f3f6f
     if(!response.ok) throw new Error('Не удалось загрузить исходный файл анализатора (HTTP '+response.status+').');
     const decompressed=response.body.pipeThrough(new DecompressionStream('gzip'));
     let html=await new Response(decompressed).text();
-    html=html.replace('</style>', '.site-back{display:inline-flex;align-items:center;margin:0 0 17px;color:#2563eb;text-decoration:none;font-size:13px;font-weight:750}.site-back:hover{text-decoration:underline}</style>');
+
+    const sharedStyles = `
+      :root {
+        color-scheme:light;
+        --bg:#f4f6f9; --panel:#fff; --ink:#1c2733; --muted:#5b6b7c;
+        --line:#dde4ec; --blue:#1f6feb; --orange:#e87932;
+        --green:#16845b; --red:#c2413b; --shadow:none;
+      }
+      body { background:#f4f6f9; color:#1c2733; font:16px/1.55 "Segoe UI",Roboto,Arial,sans-serif; }
+      .page { max-width:1140px; padding:28px 20px 60px; }
+      .panel { background:#fff; border:1px solid #dde4ec; border-radius:12px; box-shadow:none; }
+      .input-panel,.chart-panel,.minima-panel { padding:18px 20px; }
+      .site-back { display:inline-flex; align-items:center; margin-bottom:14px; color:#1f6feb; text-decoration:none; font-size:13px; font-weight:700; }
+      .site-back:hover { text-decoration:underline; }
+      .site-instructions { background:#fff; border:1px solid #dde4ec; border-radius:10px; padding:13px 15px; margin:0 0 14px; }
+      .site-instructions summary { cursor:pointer; color:#1c2733; font-size:14px; font-weight:700; }
+      .site-instructions ol { margin:10px 0 2px; padding-left:22px; color:#5b6b7c; font-size:13px; }
+      .site-instructions li { margin:5px 0; }
+      .site-instructions strong { color:#1c2733; }
+      @media(max-width:560px) { .page { padding:23px 13px 36px; } .input-panel,.chart-panel,.minima-panel { padding:14px; } }
+    `;
+    html=html.replace('</style>', sharedStyles+'\\n</style>');
     html=html.replace('<main class="page">','<main class="page"><a class="site-back" href="../">← Calc &amp; Conv · Все инструменты</a>');
-    if(!html.includes('class="site-back"')) throw new Error('Не удалось встроить ссылку возврата.');
+    const chartHeading='<h2 class="section-title">КСВ в зависимости от частоты</h2>';
+    const instructions=`<details class="site-instructions">
+      <summary>Инструкция: экспорт данных из Smith 4.1</summary>
+      <ol>
+        <li>После того как вы получили импеданс в Smith v4 до согласования и после него, экспортируйте данные через <strong>File → Export</strong>. В открывшемся окне выберите <strong>Datapoints</strong>. Выбор формата файла не имеет значения.</li>
+        <li>Загрузите полученный текстовый файл на сайт — перетащите его в поле загрузки или выберите через кнопку в разделе «Исходные данные».</li>
+        <li>При необходимости изменяйте шаг КСВ в настройках вертикальной оси графика.</li>
+      </ol>
+    </details>`;
+    if(!html.includes(chartHeading)) throw new Error('Не найден раздел графика КСВ в исходном анализаторе.');
+    html=html.replace(chartHeading, chartHeading+instructions);
+    if(!html.includes('Datapoints') || !html.includes('site-back')) throw new Error('Не удалось встроить инструкцию или ссылку возврата.');
     document.open();document.write(html);document.close();
   }catch(error){
     document.getElementById('loading').style.display='none';
