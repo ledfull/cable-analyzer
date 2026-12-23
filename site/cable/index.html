@@ -99,11 +99,34 @@
     @media(max-width:850px) { .param-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } .metrics { grid-template-columns:repeat(2,minmax(0,1fr)); } }
     @media(max-width:620px) { main { width:min(100% - 20px, 1180px); margin-top:14px; } header,.card { padding:16px; border-radius:13px; } .input-grid,.two-col { grid-template-columns:1fr; } .param-grid { grid-template-columns:1fr 1fr; } .card-head { display:block; } }
     @media(max-width:390px) { .param-grid { grid-template-columns:1fr; } .metrics { grid-template-columns:1fr 1fr; } .metric { padding:11px; } }
+  
+    /* Calc & Conv shared theme: match the CSV → S1P converter. */
+    :root {
+      --bg:#f4f6f9; --card:#fff; --ink:#1c2733; --muted:#5b6b7c;
+      --line:#dde4ec; --blue:#1f6feb; --blue-soft:#e8f2ff;
+      --green:#16845b; --green-soft:#e8f6ef; --amber:#a16207;
+      --amber-soft:#fff7e6; --red:#c2413b; --red-soft:#fdecec;
+      --shadow:none;
+    }
+    body { font:16px/1.55 "Segoe UI",Roboto,Arial,sans-serif; }
+    main { width:min(1140px,calc(100% - 40px)); margin:0 auto; padding:28px 0 60px; }
+    header,.card { border-radius:12px; box-shadow:none; }
+    .panel { border-radius:10px; box-shadow:none; }
+    .metric { border-radius:10px; }
+    .quality.high { background:#e8f6ef; color:#176345; }
+    .quality.mid { background:#fff4dc; color:#8a5a08; }
+    .quality.low { background:#fdecec; color:#8f2020; }
+    .notice { background:#e8f2ff; border-color:#b9d6fb; color:#234d80; }
+    .notice.warning { background:#fff8e8; border-color:#f0d9a8; color:#76551c; }
+    .site-back { display:inline-flex; align-items:center; margin-bottom:14px; color:#1f6feb; text-decoration:none; font-size:13px; font-weight:700; }
+    .site-back:hover { text-decoration:underline; }
+    @media(max-width:620px) { main { width:calc(100% - 26px); padding:23px 0 36px; } }
+
   </style>
 </head>
 <body>
 <main>
-  <nav><a href="../">← Calc &amp; Conv · Все инструменты</a></nav>
+  <nav class="site-nav"><a class="site-back" href="../">← Calc &amp; Conv · Все инструменты</a></nav>
   <header>
     <div class="eyebrow">Инструмент 01 · Кабель</div>
     <h1>Расчёт волнового сопротивления и коэффициента укорочения кабеля</h1>
