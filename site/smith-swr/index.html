@@ -46,7 +46,7 @@ body{margin:0;min-height:100vh;display:grid;place-items:center;background:#f4f6f
     html=html.replace('</style>', sharedStyles+'</style>');
     html=html.replace('<main class="page">','<main class="page"><a class="site-back" href="../">← Calc &amp; Conv · Все инструменты</a>');
     const chartHeading='<h2 class="section-title">КСВ в зависимости от частоты</h2>';
-    const instructions=`<details class="site-instructions">
+    const instructions=`<details class="site-instructions" open>
       <summary>Инструкция: экспорт данных из Smith 4.1</summary>
       <ol>
         <li>После того как вы получили импеданс в Smith v4 до согласования и после него, экспортируйте данные через <strong>File → Export</strong>. В открывшемся окне выберите <strong>Datapoints</strong>. Выбор формата файла не имеет значения.</li>
