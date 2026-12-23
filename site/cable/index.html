@@ -1,20 +1,293 @@
 <!doctype html>
-<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Анализатор кабеля — Calc &amp; Conv</title>
-<style>
-:root{color-scheme:light;--bg:#f3f6fa;--card:#fff;--ink:#172235;--muted:#64748b;--line:#dce4ee;--blue:#2563eb}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}main{width:min(960px,calc(100% - 32px));margin:28px auto 60px}nav{margin-bottom:20px}nav a{color:var(--blue);font-weight:700;text-decoration:none}header,.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px}header{margin-bottom:16px}h1{font-size:clamp(24px,4vw,34px);line-height:1.15;margin:7px 0}.eyebrow{font-size:11px;color:var(--blue);font-weight:800;letter-spacing:.12em;text-transform:uppercase}p{color:var(--muted)}.notice{border:1px solid #ead8a8;background:#fff9e9;border-radius:12px;padding:16px;color:#72551c}h2{font-size:17px;margin-top:0}.features{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.feature{background:#f8fafc;border:1px solid var(--line);border-radius:11px;padding:13px}.feature strong{display:block;font-size:13px}.feature span{font-size:12px;color:var(--muted)}@media(max-width:600px){.features{grid-template-columns:1fr}}
-</style></head><body><main>
-<nav><a href="../">← Calc &amp; Conv · Все инструменты</a></nav>
-<header><div class="eyebrow">Инструмент 01 · Кабель</div><h1>Расчёт волнового сопротивления и коэффициента укорочения кабеля</h1><p>Анализ измерений S₁₁ при холостом ходе (ХХ) и коротком замыкании (КЗ).</p></header>
-<section class="card">
-<div class="notice"><strong>Веб-версия готовится.</strong><br>Эта отдельная страница уже выделена в структуре Calc &amp; Conv. Сейчас здесь ещё нет расчётного интерфейса: исходный анализатор написан на Python/Streamlit, а для автономной работы сайта его вычислительное ядро необходимо перенести на JavaScript и проверить по эталонной Python-версии.</div>
-<h2 style="margin-top:22px">Функциональность, которую переносим</h2>
-<div class="features">
-<div class="feature"><strong>Загрузка двух S1P</strong><span>Измерения кабеля при ХХ и КЗ.</span></div>
-<div class="feature"><strong>Расчёт Z₀</strong><span>Комплексное сопротивление, статистика, фильтрация по диаграмме Смита.</span></div>
-<div class="feature"><strong>Расчёт VF</strong><span>Поиск резонансов и линейная регрессия.</span></div>
-<div class="feature"><strong>Поправки окончаний</strong><span>Ёмкость разомкнутого конца и индуктивность перемычки КЗ.</span></div>
-<div class="feature"><strong>Диагностика</strong><span>Критерии надёжности, оценка разброса и предупреждения.</span></div>
-<div class="feature"><strong>Экспорт</strong><span>Подробная таблица Z₀ и отдельная таблица резонансов в CSV.</span></div>
-</div>
-<p style="font-size:12px;margin-bottom:0">До переноса вычислительного ядра продолжай пользоваться рабочей версией Streamlit.</p>
-</section></main></body></html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Расчёт комплексного волнового сопротивления и коэффициента укорочения коаксиального кабеля по измерениям S11 при холостом ходе и коротком замыкании.">
+  <title>Анализатор кабеля — Calc &amp; Conv</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f3f6fa; --card: #fff; --ink: #172235; --muted: #64748b;
+      --line: #dce4ee; --blue: #2563eb; --blue-soft: #eff6ff;
+      --green: #15803d; --green-soft: #f0fdf4; --amber: #a16207;
+      --amber-soft: #fffbeb; --red: #b91c1c; --red-soft: #fef2f2;
+      --shadow: 0 8px 26px rgba(15, 23, 42, .045);
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; }
+    main { width: min(1180px, calc(100% - 32px)); margin: 26px auto 64px; }
+    nav { margin-bottom: 18px; }
+    nav a { color: var(--blue); font-weight: 700; text-decoration: none; }
+    nav a:hover { text-decoration: underline; }
+    header, .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow); }
+    header { padding: 24px; margin-bottom: 16px; }
+    .eyebrow { color: var(--blue); font-size: 11px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+    h1 { font-size: clamp(24px, 4vw, 35px); line-height: 1.15; margin: 7px 0 9px; }
+    h2 { font-size: 19px; margin: 0 0 13px; }
+    h3 { font-size: 15px; margin: 0 0 9px; }
+    p { margin: 7px 0 0; color: var(--muted); }
+    .card { padding: 20px; margin-bottom: 16px; }
+    .card-head { display:flex; align-items:flex-start; justify-content:space-between; gap:16px; margin-bottom:14px; }
+    .subtle { color: var(--muted); font-size: 13px; }
+    .input-grid { display:grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap:14px; }
+    .field { min-width:0; }
+    label { display:block; font-size:13px; font-weight:700; margin-bottom:6px; }
+    input[type="file"], input[type="number"] { width:100%; min-height:43px; border:1px solid #cbd5e1; border-radius:10px; padding:9px 11px; background:#fff; color:var(--ink); font:inherit; }
+    input[type="file"] { padding:8px; font-size:13px; }
+    input:focus { outline:3px solid rgba(37,99,235,.15); border-color:var(--blue); }
+    .file-hint { margin-top:5px; font-size:12px; color:var(--muted); overflow-wrap:anywhere; }
+    .param-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:13px; margin-top:17px; }
+    .param-group { border-top:1px solid var(--line); padding-top:16px; margin-top:18px; }
+    .param-group h3 { margin-bottom:11px; }
+    .actions { display:flex; align-items:center; flex-wrap:wrap; gap:10px; margin-top:18px; }
+    button { border:0; border-radius:10px; padding:11px 17px; background:var(--blue); color:white; cursor:pointer; font:inherit; font-weight:700; font-size:14px; line-height:1.2; min-height:43px; }
+    button:hover { filter:brightness(.96); }
+    button:disabled { opacity:.62; cursor:wait; }
+    button.secondary { background:#e8eef6; color:#26364b; }
+    .notice { border-radius:11px; padding:13px 15px; background:var(--blue-soft); color:#1e40af; font-size:13px; border:1px solid #dbeafe; }
+    .notice.warning { background:var(--amber-soft); color:#854d0e; border-color:#f5deb0; }
+    .error { display:none; margin-top:13px; padding:12px 14px; border-radius:10px; border:1px solid #fecaca; background:var(--red-soft); color:var(--red); white-space:pre-wrap; }
+    .section-title { margin:22px 0 12px; }
+    .metrics { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:11px; }
+    .metric { padding:14px; border:1px solid var(--line); border-radius:12px; background:#fbfdff; min-width:0; }
+    .metric .name { color:var(--muted); font-size:12px; line-height:1.35; }
+    .metric .value { font-size:clamp(18px,2.4vw,25px); font-weight:750; letter-spacing:-.025em; margin-top:6px; overflow-wrap:anywhere; font-variant-numeric:tabular-nums; }
+    .metric .foot { color:var(--muted); font-size:11px; margin-top:3px; }
+    .quality { display:inline-flex; align-items:center; gap:6px; border-radius:999px; padding:4px 9px; font-size:11px; font-weight:800; letter-spacing:.02em; background:#f1f5f9; color:#334155; }
+    .quality.high { background:var(--green-soft); color:var(--green); }
+    .quality.mid { background:var(--amber-soft); color:var(--amber); }
+    .quality.low { background:var(--red-soft); color:var(--red); }
+    .two-col { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }
+    .panel { min-width:0; border:1px solid var(--line); background:#fff; border-radius:13px; padding:15px; }
+    .panel p { font-size:12px; }
+    .chart-wrap { width:100%; overflow:hidden; }
+    svg.chart { width:100%; height:auto; display:block; }
+    .legend { display:flex; flex-wrap:wrap; gap:12px; font-size:12px; color:var(--muted); margin-top:7px; }
+    .legend span { display:inline-flex; align-items:center; gap:6px; }
+    .swatch { display:inline-block; width:17px; height:3px; border-radius:2px; background:var(--blue); }
+    .swatch.red { background:#dc2626; }
+    .swatch.gray { background:#64748b; }
+    .chart-caption { font-size:12px; color:var(--muted); margin-top:6px; }
+    .criteria { list-style:none; padding:0; margin:0; }
+    .criteria li { padding:8px 0; border-bottom:1px solid #edf1f6; display:flex; gap:9px; align-items:flex-start; font-size:13px; }
+    .criteria li:last-child { border-bottom:0; }
+    .ok { color:var(--green); font-weight:900; }
+    .no { color:var(--red); font-weight:900; }
+    .stat-list { display:grid; grid-template-columns:1fr auto; gap:8px 12px; font-size:13px; }
+    .stat-list .key { color:var(--muted); }
+    .stat-list .val { font-weight:650; text-align:right; font-variant-numeric:tabular-nums; }
+    details { border:1px solid var(--line); border-radius:11px; padding:12px 14px; margin-top:11px; background:#fff; }
+    summary { cursor:pointer; font-weight:700; font-size:13px; }
+    details .detail-content { padding-top:12px; }
+    .table-wrap { width:100%; overflow:auto; max-height:430px; border:1px solid var(--line); border-radius:9px; }
+    table { border-collapse:collapse; width:100%; font-size:12px; white-space:nowrap; }
+    th,td { text-align:right; border-bottom:1px solid #edf1f6; padding:7px 9px; }
+    th { position:sticky; top:0; background:#f8fafc; color:#475569; font-weight:750; }
+    th:first-child,td:first-child { text-align:left; }
+    tr:last-child td { border-bottom:0; }
+    .export-row { display:flex; flex-wrap:wrap; gap:9px; margin:14px 0 4px; }
+    .small-note { color:var(--muted); font-size:12px; }
+    #results[hidden] { display:none; }
+    #results { animation:appear .18s ease-out; }
+    @keyframes appear { from { opacity:.5; transform:translateY(4px); } to { opacity:1; transform:none; } }
+    .steps { padding-left:20px; margin:0; }
+    .steps li { padding:5px 0; }
+    .steps strong { color:var(--ink); }
+    .hidden { display:none !important; }
+    footer { color:var(--muted); text-align:center; font-size:11px; padding:10px; }
+    @media(max-width:850px) { .param-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } .metrics { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+    @media(max-width:620px) { main { width:min(100% - 20px, 1180px); margin-top:14px; } header,.card { padding:16px; border-radius:13px; } .input-grid,.two-col { grid-template-columns:1fr; } .param-grid { grid-template-columns:1fr 1fr; } .card-head { display:block; } }
+    @media(max-width:390px) { .param-grid { grid-template-columns:1fr; } .metrics { grid-template-columns:1fr 1fr; } .metric { padding:11px; } }
+  </style>
+</head>
+<body>
+<main>
+  <nav><a href="../">← Calc &amp; Conv · Все инструменты</a></nav>
+  <header>
+    <div class="eyebrow">Инструмент 01 · Кабель</div>
+    <h1>Расчёт волнового сопротивления и коэффициента укорочения кабеля</h1>
+    <p>Анализ измерений S₁₁ при холостом ходе (ХХ) и коротком замыкании (КЗ). Расчёт выполняется локально в браузере — файлы не отправляются на сервер.</p>
+  </header>
+
+  <section class="card" aria-labelledby="input-title">
+    <div class="card-head">
+      <div><h2 id="input-title">Исходные данные</h2><div class="subtle">Загрузите два файла Touchstone S1P, полученные при одной калибровке и на одном измерительном тракте.</div></div>
+    </div>
+    <div class="input-grid">
+      <div class="field">
+        <label for="open-file">Измерение холостого хода (ХХ), .s1p</label>
+        <input id="open-file" type="file" accept=".s1p,text/plain">
+        <div class="file-hint" id="open-file-name">Файл ХХ не выбран</div>
+      </div>
+      <div class="field">
+        <label for="short-file">Измерение короткого замыкания (КЗ), .s1p</label>
+        <input id="short-file" type="file" accept=".s1p,text/plain">
+        <div class="file-hint" id="short-file-name">Файл КЗ не выбран</div>
+      </div>
+    </div>
+
+    <div class="param-group">
+      <h3>Параметры кабеля и диапазон анализа</h3>
+      <div class="param-grid">
+        <div class="field"><label for="cable-length">Физическая длина кабеля, м</label><input id="cable-length" type="number" min="0.001" max="10000" step="0.001" value="0.92"></div>
+        <div class="field"><label for="f-min">Начальная частота, МГц</label><input id="f-min" type="number" min="0.001" max="100000" step="1" value="150"></div>
+        <div class="field"><label for="f-max">Конечная частота, МГц</label><input id="f-max" type="number" min="0.002" max="100000" step="1" value="1500"></div>
+      </div>
+    </div>
+    <div class="param-group">
+      <h3>Фильтрация по диаграмме Смита и поправки окончаний</h3>
+      <div class="param-grid">
+        <div class="field"><label for="smith-radius">Радиус исключения δ</label><input id="smith-radius" type="number" min="0.05" max="0.8" step="0.05" value="0.35"><div class="file-hint">Безразмерное расстояние до Γ = +1 и Γ = −1.</div></div>
+        <div class="field"><label for="open-capacitance">Ёмкость разомкнутого конца, пФ</label><input id="open-capacitance" type="number" min="0" max="1000" step="0.05" value="0"><div class="file-hint">0 пФ — идеальный холостой ход.</div></div>
+        <div class="field"><label for="short-inductance">Индуктивность перемычки КЗ, нГн</label><input id="short-inductance" type="number" min="0" max="10000" step="0.1" value="0"><div class="file-hint">0 нГн — идеальное короткое замыкание.</div></div>
+      </div>
+    </div>
+    <div class="notice warning" style="margin-top:17px">
+      Перед расчётом проверьте, что ХХ и КЗ измерены на PORT1 при одной калибровке. Если меняли измерительный кабель, переходники, частотный диапазон или число точек, повторите калибровку и оба измерения. Паразитные C и L указывайте только при наличии обоснованной оценки именно дальнего окончания кабеля.
+    </div>
+    <div class="actions">
+      <button id="run-analysis" type="button">Рассчитать параметры кабеля</button>
+      <button id="clear-analysis" class="secondary" type="button">Очистить результаты</button>
+      <span class="small-note" id="run-status" role="status" aria-live="polite">Готово к анализу.</span>
+    </div>
+    <div class="error" id="error-box" role="alert"></div>
+  </section>
+
+  <section id="results" hidden aria-live="polite">
+    <section class="card">
+      <h2>Исходные данные</h2>
+      <div class="metrics" id="input-metrics"></div>
+      <p class="small-note" id="grid-note" style="margin-top:12px"></p>
+    </section>
+
+    <section class="card">
+      <h2>Итоговые параметры</h2>
+      <div class="two-col">
+        <div class="panel">
+          <div class="card-head"><div><h3>Волновое сопротивление Z₀</h3><span id="z0-quality" class="quality">—</span></div></div>
+          <div class="metrics" id="z0-metrics" style="grid-template-columns:repeat(2,minmax(0,1fr))"></div>
+          <p id="z0-points-note" class="chart-caption"></p>
+        </div>
+        <div class="panel">
+          <div class="card-head"><div><h3>Коэффициент укорочения VF</h3><span id="vf-quality" class="quality">—</span></div></div>
+          <div class="metrics" id="vf-metrics" style="grid-template-columns:repeat(2,minmax(0,1fr))"></div>
+          <p id="vf-warning" class="chart-caption"></p>
+        </div>
+      </div>
+      <div id="termination-note" class="notice" style="margin-top:14px"></div>
+      <p class="small-note" style="margin-top:10px">Фильтр диаграммы Смита применяется только к статистике Z₀. Поиск резонансов и расчёт VF используют все исходные точки общего частотного диапазона.</p>
+    </section>
+
+    <section class="card">
+      <h2>Волновое сопротивление по частоте</h2>
+      <div class="chart-wrap" id="z0-chart"></div>
+      <div class="legend"><span><i class="swatch"></i> Re(Z₀), использованные точки</span><span><i class="swatch red"></i> Im(Z₀), использованные точки</span></div>
+      <p class="chart-caption">На графике показаны только физически допустимые точки, прошедшие парный фильтр ХХ/КЗ диаграммы Смита.</p>
+    </section>
+
+    <section class="card">
+      <h2>Диаграммы Смита и отбор точек</h2>
+      <p class="subtle" style="margin:-5px 0 13px">Кружками отмечены точки вне собственной зоны исключения, крестиками — точки внутри неё. Частота используется в статистике Z₀ только тогда, когда оба измерения одновременно находятся вне своих зон.</p>
+      <div class="two-col" id="smith-charts"></div>
+    </section>
+
+    <section class="card">
+      <h2>Резонансы и регрессия VF</h2>
+      <div class="chart-wrap" id="vf-chart"></div>
+      <div class="legend"><span><i class="swatch"></i> Резонансы ХХ / регрессия</span><span><i class="swatch red"></i> Резонансы КЗ / регрессия</span></div>
+      <div class="two-col" style="margin-top:14px" id="vf-fit-cards"></div>
+      <details><summary>Отклонённые кандидаты резонансов</summary><div class="detail-content" id="rejected-resonances"></div></details>
+    </section>
+
+    <section class="card">
+      <h2>Диагностика надёжности Z₀</h2>
+      <div class="two-col">
+        <div class="panel"><h3>Проверки критериев</h3><ul class="criteria" id="z0-criteria"></ul></div>
+        <div class="panel"><h3>Дополнительные показатели</h3><div class="stat-list" id="z0-diagnostics"></div></div>
+      </div>
+      <details><summary>Как интерпретировать критерии надёжности</summary>
+        <div class="detail-content">
+          <p>Для высокой оценки Z₀ требуется одновременно: не менее 98% физически допустимых точек после фильтра; сохранено не менее 50% исходных точек; робастный CV не более 2%; медиана |Im/Re| не более 3%; 90-й процентиль |Im/Re| не более 10%; разброс медиан по частотным участкам не более 3%.</p>
+          <p>Для удовлетворительной оценки пороги мягче: физически допустимо не менее 95%; сохранено не менее 30%; CV не более 10%; медиана |Im/Re| не более 5%; 90-й процентиль не более 20%; разброс по частотным участкам не более 8%.</p>
+          <p><strong>Все пороги — внутренние инженерные диагностические критерии, а не нормативные метрологические допуски или оценка годности кабеля.</strong> Высокая оценка не заменяет проверку калибровки, соединений и повторяемости измерения.</p>
+        </div>
+      </details>
+    </section>
+
+    <section class="card">
+      <h2>Таблицы и выгрузка результатов</h2>
+      <div class="export-row">
+        <button id="download-detail" type="button">Скачать подробную таблицу Z₀ и фильтрации (CSV)</button>
+        <button id="download-resonances" type="button" class="secondary">Скачать таблицу резонансов (CSV)</button>
+      </div>
+      <details><summary>Показать таблицу резонансов</summary><div class="detail-content" id="resonance-table"></div></details>
+      <details><summary>Показать подробную таблицу измерений</summary><div class="detail-content" id="detail-table"></div></details>
+    </section>
+  </section>
+
+  <section class="card">
+    <h2>Как выполняется расчёт</h2>
+    <details><summary>Восстановление волнового сопротивления Z₀</summary>
+      <div class="detail-content">
+        <p>При идеальном холостом ходе и коротком замыкании используется комплексная формула:</p>
+        <p style="text-align:center;color:#172235;font-weight:700;font-size:17px">Z₀ = √(Z<sub>ХХ</sub> · Z<sub>КЗ</sub>)</p>
+        <p>Если заданы ёмкость открытого окончания и/или индуктивность перемычки КЗ, применяется модель однородной линии с известными нагрузками на дальнем конце. Она восстанавливает Z₀ из двух измеренных входных сопротивлений. Поправка не компенсирует разъёмы и переходники измерительного тракта.</p>
+      </div>
+    </details>
+    <details><summary>Фильтрация диаграммы Смита</summary>
+      <div class="detail-content">
+        <p>Для ХХ и КЗ отдельно вычисляется расстояние от Γ до точек +1 и −1. Из статистики Z₀ исключается частотная пара, если хотя бы одно измерение ближе заданного радиуса к любой из этих двух точек. Само по себе положение около вертикальной оси Im(Γ) не является причиной исключения.</p>
+        <p>Радиус 0,35 — исходная экспериментальная настройка, а не метрологический норматив. Увеличение радиуса уменьшает число точек и не гарантирует повышения точности.</p>
+      </div>
+    </details>
+    <details><summary>Определение коэффициента укорочения VF</summary>
+      <div class="detail-content">
+        <p>В каждой серии находится положительно направленное пересечение Im(Z) с нулём при достаточно малом модуле сопротивления. Затем для частот резонансов строится регрессия f<sub>n</sub> = f<sub>0</sub> + n·Δf и вычисляется:</p>
+        <p style="text-align:center;color:#172235;font-weight:700;font-size:17px">VF = 2L·Δf / c</p>
+        <p>Регрессия выполняется отдельно для ХХ и КЗ и использует все точки общего частотного диапазона, независимо от фильтра диаграммы Смита. Для ориентировочно высокой оценки требуется не менее четырёх резонансов, 0,40 &lt; VF &lt; 1,00, R² ≥ 0,995, относительный остаток ≤ 2% и максимальный интервал между резонансами не более 1,5 медианного интервала.</p>
+      </div>
+    </details>
+  </section>
+
+  <section class="card">
+    <h2>Инструкция по измерению кабеля</h2>
+    <details open><summary>1. Измерьте длину и подготовьте прибор</summary>
+      <div class="detail-content"><ol class="steps">
+        <li>Измерьте полную физическую длину кабеля вдоль его центральной линии — от плоскости подключения до дальнего окончания. Длина измерительного кабеля и внешних переходников не входит.</li>
+        <li>Подключите измерительный тракт к PORT1 SV4401A. Свободный конец тракта будет плоскостью калибровки.</li>
+        <li>Выберите диапазон измерения, например <strong>150–1500 МГц</strong>, и не менее <strong>501 точки</strong>. Если измените диапазон, число точек или тракт, выполните калибровку заново.</li>
+        <li>Выполните калибровку OPEN, SHORT и LOAD 50 Ом непосредственно на конце измерительного кабеля. Затем проверьте калибровку эталонными мерами.</li>
+      </ol></div>
+    </details>
+    <details><summary>2. Измерьте и сохраните холостой ход (ХХ)</summary>
+      <div class="detail-content"><ol class="steps">
+        <li>Подключите ближний конец исследуемого кабеля к плоскости калибровки на PORT1.</li>
+        <li>Оставьте дальний конец открытым: центральная жила не должна касаться экрана, корпуса, стола или других металлических предметов. Не держите оголённый конец рукой.</li>
+        <li>Дождитесь устойчивой частотной развёртки. В NanoVNA-Saver подключитесь к SV4401A, убедитесь, что измеряется S11, и выберите <strong>Files → Save 1-Port file (S1P)</strong>.</li>
+        <li>Сохраните отдельный файл, например <code>1_OPEN.s1p</code>. Не изменяйте соединения и настройки перед вторым измерением.</li>
+      </ol></div>
+    </details>
+    <details><summary>3. Измерьте и сохраните короткое замыкание (КЗ)</summary>
+      <div class="detail-content"><ol class="steps">
+        <li>Остановите развёртку и отсоедините кабель от измерительного тракта и SV4401A. Не выполняйте пайку при подключённом приборе.</li>
+        <li>На дальнем конце соедините центральную жилу с экраном максимально короткой и компактной перемычкой — длинная перемычка добавляет паразитную индуктивность.</li>
+        <li>Подключите ближний конец к той же плоскости калибровки и тому же PORT1. Не меняйте диапазон и число точек. Если тракт не разбирался, повторная калибровка между ХХ и КЗ не требуется.</li>
+        <li>Дождитесь устойчивой развёртки и сохраните отдельный файл, например <code>2_SHORT.s1p</code>.</li>
+      </ol></div>
+    </details>
+    <details><summary>4. Загрузите файлы и выполните расчёт</summary>
+      <div class="detail-content"><ol class="steps">
+        <li>Загрузите ХХ и КЗ в соответствующие поля выше.</li>
+        <li>Введите измеренную длину кабеля и частотный диапазон, который содержится в обоих файлах.</li>
+        <li>Оставьте C и L равными нулю, если паразитные параметры дальних окончаний неизвестны. Вводите ненулевые значения только при наличии обоснованной оценки.</li>
+        <li>Нажмите «Рассчитать параметры кабеля». Оцените не только итоговые Z₀ и VF, но также число использованных точек, расхождение ХХ/КЗ и диагностические критерии.</li>
+      </ol></div>
+    </details>
+    <p class="small-note" style="margin-top:12px">Совместимое ПО и руководство: <a href="https://github.com/sysjoint-tek/nanovna-saver/releases" target="_blank" rel="noopener">NanoVNA-Saver by SYSJOINT</a> · <a href="https://www.sysjoint.com/sv4401a.html" target="_blank" rel="noopener">страница SV4401A</a>.</p>
+  </section>
+  <footer>Calc &amp; Conv · Анализ S1P выполняется в вашем браузере.</footer>
+</main>
+<script type="module" src="./cable-app.mjs"></script>
+</body>
+</html>
