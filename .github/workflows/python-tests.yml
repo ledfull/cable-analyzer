@@ -1,8 +1,8 @@
-name: Проверка Python-кода
+name: Проверка Python- и веб-кода
 
 on:
   push:
-    branches: [main]
+    branches: [main, calc-and-conv]
   pull_request:
 
 jobs:
@@ -19,7 +19,7 @@ jobs:
         run: python -m pip install --upgrade pip numpy pandas
       - name: Проверить синтаксис
         run: python -m compileall -q app.py cable_calculator_page.py cable_model.py csv_to_s1p_converter.py csv_to_s1p_desktop.py pages tests
-      - name: Запустить тесты
+      - name: Запустить тесты Python
         run: python -m unittest discover -s tests -v
 
   web-tests:
@@ -27,15 +27,11 @@ jobs:
     steps:
       - name: Клонирование исходного кода
         uses: actions/checkout@v4
-      - name: Установка Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-      - name: Установка зависимостей для тестов
-        run: python -m pip install --upgrade pip numpy pandas
       - name: Установка Node.js
         uses: actions/setup-node@v4
         with:
           node-version: "20"
       - name: Сверка веб-конвертера с эталонным модулем
         run: node web/CSV_to_S1P/tests/test_web_vs_python.js
+      - name: Тесты анализатора кабеля
+        run: node --test tests/cable-core.test.mjs
